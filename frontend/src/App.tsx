@@ -7,13 +7,13 @@ import {
   memo,
   useCallback,
   useEffect,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
 } from 'react'
 import { flushSync } from 'react-dom'
-import ReactMarkdown from 'react-markdown'
-import remarkGfm from 'remark-gfm'
+import { AnswerText } from './components/AnswerText'
 import { ApiError, getConfig, streamChat } from './api'
 import { AboutSection } from './components/AboutSection'
 import { AllProjectsSection } from './components/AllProjectsSection'
@@ -21,6 +21,8 @@ import { LandingSection } from './components/LandingSection'
 import { SectionNavigator } from './components/SectionNavigator'
 import { emotionColor } from './emotions'
 import { ChatWelcome } from './components/ChatWelcome'
+import { followUpFor } from './lib/prompts'
+import { sourcePassage } from './lib/source'
 import { useChatSize } from './lib/useChatSize'
 import { WorkSection } from './components/WorkSection'
 import type {
@@ -306,29 +308,37 @@ function ModelControls({
   )
 }
 
-function SourceCard({ chunk, index }: { chunk: RetrievedChunk; index: number }) {
-  const preview = chunk.content
+type SourceSelection = { answerId: string; index?: number }
+type ShowSources = (id: string, index?: number) => void
+
+function SourceCard({ chunk, index, expanded, onToggle }: {
+  chunk: RetrievedChunk
+  index: number
+  expanded: boolean
+  onToggle: () => void
+}) {
+  const { title, body } = sourcePassage(chunk)
+  const preview = body
     .replace(/^#{1,6}\s+/gm, '')
-    .replace(/^\s*[-*+]\s+/gm, '')
+    .replace(/^[ \t]*[-*+][ \t]+/gm, '• ')
     .replace(/\*\*([^*]+)\*\*/g, '$1')
     .replace(/`([^`]+)`/g, '$1')
     .replace(/\[([^\]]+)]\([^)]+\)/g, '$1')
     .replace(/\|/g, ' · ')
-    .replace(/\s+/g, ' ')
+    .replace(/[ \t]+/g, ' ')
     .trim()
 
   return (
-    <article className="source-card">
-      <div className="source-title">
-        <svg className="source-number" viewBox="0 0 24 24" aria-hidden="true">
-          <path d="M7 3.5h7l4 4V20.5H7zM14 3.5v4h4M10 12h5M10 15.5h5" />
-        </svg>
-        <strong>{chunk.title}</strong>
-      </div>
-      <span className="source-file">Source: {chunk.source}</span>
+    <article className={`source-card${expanded ? ' is-selected' : ''}`}>
+      <button className="source-title" type="button" aria-expanded={expanded} onClick={onToggle}>
+        <span className="source-number">{index + 1}</span>
+        <strong>{title}</strong>
+        <span aria-hidden="true">{expanded ? '−' : '+'}</span>
+      </button>
+      <span className="source-file">{chunk.source}</span>
       <p>{preview}</p>
       <footer className="source-meta">
-        <span>Chunk {index + 1}</span>
+        <span>Source {index + 1}</span>
         <strong aria-label={`Similarity score ${chunk.score.toFixed(2)}`}>Score: {chunk.score.toFixed(2)}</strong>
       </footer>
     </article>
@@ -337,6 +347,8 @@ function SourceCard({ chunk, index }: { chunk: RetrievedChunk; index: number }) 
 
 function RetrievedRail({
   chunks,
+  selection,
+  onShowSources,
   embedding,
   pendingEmbedding,
   retrievalMs,
@@ -344,13 +356,25 @@ function RetrievedRail({
   onToggle,
 }: {
   chunks: RetrievedChunk[]
+  selection: SourceSelection
+  onShowSources: ShowSources
   embedding?: EmbeddingConfirmation
   pendingEmbedding?: string
   retrievalMs?: number
   emotions?: ConversationSignals['emotions']
   onToggle?: () => void
 }) {
-  const visibleChunks = chunks
+  const listRef = useRef<HTMLDivElement>(null)
+  useLayoutEffect(() => {
+    const list = listRef.current
+    if (!list) return
+    const card = list.querySelector<HTMLElement>('.is-selected')
+    if (card) {
+      list.scrollTop += card.getBoundingClientRect().top - list.getBoundingClientRect().top
+      card.querySelector('button')?.focus({ preventScroll: true })
+    }
+  }, [selection])
+
   const retrievalLabel = retrievalMs === undefined ? undefined : `${Math.round(retrievalMs)} ms retrieval`
   const confirmationLabel = embedding
     ? embedding.kind === 'jev'
@@ -416,11 +440,17 @@ function RetrievedRail({
           </button>
         )}
       </header>
-      <div className="source-list">
-        {visibleChunks.map((chunk, index) => (
-          <SourceCard key={`${chunk.id ?? chunk.source}-${index}`} chunk={chunk} index={index} />
+      <div className="source-list" ref={listRef}>
+        {chunks.map((chunk, index) => (
+          <SourceCard
+            key={`${chunk.id ?? chunk.source}-${index}`}
+            chunk={chunk}
+            index={index}
+            expanded={selection.index === index}
+            onToggle={() => onShowSources(selection.answerId, selection.index === index ? undefined : index)}
+          />
         ))}
-        {visibleChunks.length === 0 && (
+        {chunks.length === 0 && (
           <p className="source-empty">Evidence will appear when retrieval completes.</p>
         )}
       </div>
@@ -499,7 +529,7 @@ const AssistantAnswer = memo(function AssistantAnswer({
   onShowSources,
 }: {
   message: AssistantMessage
-  onShowSources: (id: string) => void
+  onShowSources: ShowSources
 }) {
   const isWorking = message.status === 'retrieving' || message.status === 'streaming'
   const servedLabel =
@@ -515,7 +545,11 @@ const AssistantAnswer = memo(function AssistantAnswer({
         <div className="answer-copy" aria-live="polite" aria-busy={isWorking}>
           {message.content ? (
             <>
-              <ReactMarkdown remarkPlugins={[remarkGfm]}>{message.content}</ReactMarkdown>
+              <AnswerText
+                content={message.content}
+                chunks={message.chunks}
+                onCite={(index) => onShowSources(message.id, index)}
+              />
               {isWorking && <span className="stream-cursor" aria-hidden="true" />}
             </>
           ) : message.status === 'error' ? null : (
@@ -523,7 +557,7 @@ const AssistantAnswer = memo(function AssistantAnswer({
               <span />
               <span />
               <span />
-              <em>Searching Yash&apos;s corpus</em>
+              <em>Looking through Yash&apos;s notes…</em>
             </div>
           )}
           {message.error && (
@@ -533,28 +567,26 @@ const AssistantAnswer = memo(function AssistantAnswer({
             </div>
           )}
         </div>
-        <div className="message-meta">
-          <span>
-            {servedLabel}
-            {message.fallbackUsed ? ' · fallback' : ''}
-          </span>
-          <span>
-            {message.latencies.totalMs === undefined
-              ? message.status === 'complete'
-                ? 'Complete'
-                : 'Working…'
-              : `${Math.round(message.latencies.totalMs)} ms`}
-          </span>
+        <div className="answer-tools">
+          {message.chunks.length > 0 && (
+            <button className="answer-sources" type="button" onClick={() => onShowSources(message.id)}>
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M3.5 5.5c3-.8 5.8-.2 8.5 1.7v12c-2.7-1.9-5.5-2.5-8.5-1.7zM20.5 5.5c-3-.8-5.8-.2-8.5 1.7v12c2.7-1.9 5.5-2.5 8.5-1.7z" />
+              </svg>
+              {message.chunks.length} {message.chunks.length === 1 ? 'source' : 'sources'}
+            </button>
+          )}
+          {!isWorking && (
+            <details className="answer-details">
+              <summary>Answer details</summary>
+              <div className="message-meta">
+                <span>{servedLabel}{message.fallbackUsed ? ' · fallback' : ''}</span>
+                {message.latencies.totalMs !== undefined && <span>{Math.round(message.latencies.totalMs)} ms</span>}
+              </div>
+              {message.signals && <AnswerSignals signals={message.signals} />}
+            </details>
+          )}
         </div>
-        {message.chunks.length > 0 && (
-          <button className="answer-sources" type="button" onClick={() => onShowSources(message.id)}>
-            <svg viewBox="0 0 24 24" aria-hidden="true">
-              <path d="M3.5 5.5c3-.8 5.8-.2 8.5 1.7v12c-2.7-1.9-5.5-2.5-8.5-1.7zM20.5 5.5c-3-.8-5.8-.2-8.5 1.7v12c2.7-1.9 5.5-2.5 8.5-1.7z" />
-            </svg>
-            {message.chunks.length} {message.chunks.length === 1 ? 'source' : 'sources'}
-          </button>
-        )}
-        {message.signals && <AnswerSignals signals={message.signals} />}
       </div>
     </article>
   )
@@ -565,7 +597,7 @@ function ChatTranscript({
   onShowSources,
 }: {
   messages: ChatMessage[]
-  onShowSources: (id: string) => void
+  onShowSources: ShowSources
 }) {
   return (
     <div className="transcript">
@@ -675,8 +707,9 @@ function App() {
   const [isStreaming, setIsStreaming] = useState(false)
   const { expanded: workspaceOpen, resize, cardRef } = useChatSize()
   const followAnswer = useRef(true)
-  const [sourceAnswerId, setSourceAnswerId] = useState<string | null>(null)
-  const evidenceOpen = workspaceOpen && sourceAnswerId !== null
+  const sourceTrigger = useRef<HTMLElement | null>(null)
+  const [selection, setSelection] = useState<SourceSelection | null>(null)
+  const evidenceOpen = workspaceOpen && selection !== null
   const chatScrollRef = useRef<HTMLDivElement>(null)
   const inputRef = useRef<HTMLTextAreaElement>(null)
   const activeRequest = useRef<AbortController | null>(null)
@@ -754,13 +787,9 @@ function App() {
     return () => controller.abort()
   }, [loadAttempt])
 
-  useEffect(() => {
-    if (!messages.length || !followAnswer.current) return
-    const frame = requestAnimationFrame(() => {
-      const chat = chatScrollRef.current
-      if (chat && followAnswer.current) chat.scrollTop = chat.scrollHeight
-    })
-    return () => cancelAnimationFrame(frame)
+  useLayoutEffect(() => {
+    const chat = chatScrollRef.current
+    if (chat && messages.length && followAnswer.current) chat.scrollTop = chat.scrollHeight
   }, [messages, workspaceOpen, evidenceOpen])
 
   useEffect(
@@ -786,22 +815,43 @@ function App() {
   const hasConversation = messages.length > 0
   const sourceAnswer =
     messages.find(
-      (message): message is AssistantMessage => message.role === 'assistant' && message.id === sourceAnswerId,
+      (message): message is AssistantMessage => message.role === 'assistant' && message.id === selection?.answerId,
     ) ?? latestAssistant
   const railChunks = sourceAnswer?.chunks ?? []
 
   const openWorkspace = useCallback(() => resize(true), [resize])
 
+  const choosePrompt = (prompt: string) => {
+    setQuestion(prompt)
+    openWorkspace()
+    inputRef.current?.focus({ preventScroll: true })
+  }
+  const lastQuestion = messages.at(-2)
+  const followUp =
+    workspaceOpen &&
+    !question &&
+    lastQuestion?.role === 'user' &&
+    latestAssistant?.status === 'complete' &&
+    latestAssistant.servedModelId &&
+    latestAssistant.chunks.length > 0
+      ? followUpFor(lastQuestion.content)
+      : undefined
+
   const minimize = useCallback(() => {
     inputRef.current?.blur()
-    setSourceAnswerId(null)
+    sourceTrigger.current = null
+    setSelection(null)
     resize(false)
   }, [resize])
 
   const showSources = useCallback(
-    (id: string) => {
+    (answerId: string, index?: number) => {
+      const trigger = document.activeElement
+      if (trigger instanceof HTMLElement && trigger.closest('.answer-tools, .answer-copy')) {
+        sourceTrigger.current = trigger
+      }
       openWorkspace()
-      setSourceAnswerId(id)
+      setSelection({ answerId, index })
     },
     [openWorkspace],
   )
@@ -830,7 +880,16 @@ function App() {
     minimize()
   }, [minimize])
 
-  const toggleEvidence = () => setSourceAnswerId(evidenceOpen ? null : (latestAssistant?.id ?? null))
+  const toggleEvidence = () => {
+    if (evidenceOpen) {
+      setSelection(null)
+      sourceTrigger.current?.focus({ preventScroll: true })
+      sourceTrigger.current = null
+    } else if (latestAssistant) {
+      sourceTrigger.current = cardRef.current?.querySelector('.show-sources') ?? null
+      setSelection({ answerId: latestAssistant.id })
+    }
+  }
 
   const chooseEmbedder = useCallback((id: string) => {
     setEmbedderId(id)
@@ -887,8 +946,9 @@ function App() {
     const controller = new AbortController()
     activeRequest.current = controller
     followAnswer.current = true
+    sourceTrigger.current = null
     openWorkspace()
-    setSourceAnswerId(null)
+    setSelection(null)
     setQuestion('')
     setIsStreaming(true)
     setMessages((current) => [...current, userMessage, assistantMessage])
@@ -920,9 +980,6 @@ function App() {
       }
       flushTokens()
       if (event.type === 'done' || event.type === 'error') terminalEventSeen = true
-      if (event.type === 'sources' && event.chunks.length && window.matchMedia('(min-width: 1000px)').matches) {
-        setSourceAnswerId(answerId)
-      }
       setMessages((current) =>
         updateAssistant(current, answerId, (answer) => {
           switch (event.type) {
@@ -1081,8 +1138,8 @@ function App() {
               }}
               onKeyDown={(event) => {
                 if (event.key !== 'Escape' || !workspaceOpen) return
-                if (event.currentTarget.querySelector('details[open], .select-menu')) return
-                if (evidenceOpen) setSourceAnswerId(null)
+                if (event.currentTarget.querySelector('.route-advanced[open], .select-menu')) return
+                if (evidenceOpen) toggleEvidence()
                 else minimize()
               }}
               className={`portfolio-card ${workspaceOpen ? 'is-active' : ''} ${evidenceOpen ? 'evidence-open' : ''}`}
@@ -1178,15 +1235,18 @@ function App() {
                   }}
                 >
                   {hasConversation ? (
-                    <ChatTranscript messages={messages} onShowSources={showSources} />
+                    <>
+                      <ChatTranscript messages={messages} onShowSources={showSources} />
+                      {followUp && (
+                        <div className="follow-up">
+                          <button type="button" onClick={() => choosePrompt(followUp)}>
+                            <span aria-hidden="true">↳</span> {followUp}
+                          </button>
+                        </div>
+                      )}
+                    </>
                   ) : (
-                    <ChatWelcome
-                      onChoose={(prompt) => {
-                        setQuestion(prompt)
-                        openWorkspace()
-                        inputRef.current?.focus({ preventScroll: true })
-                      }}
-                    />
+                    <ChatWelcome onChoose={choosePrompt} />
                   )}
                 </div>
                 <Composer
@@ -1201,7 +1261,10 @@ function App() {
               </section>
               {evidenceOpen && (
                 <RetrievedRail
+                  key={selection.answerId}
                   chunks={railChunks}
+                  selection={selection}
+                  onShowSources={showSources}
                   embedding={sourceAnswer?.embedding}
                   pendingEmbedding={
                     isStreaming && sourceAnswer && !sourceAnswer.embedding ? sourceAnswer.embedderLabel : undefined

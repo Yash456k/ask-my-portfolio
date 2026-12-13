@@ -88,3 +88,45 @@ it('flushes the last streamed text before completion and keeps replies when mini
   expect(container.querySelector('.answer-copy')).toBeNull()
   expect(resize().ariaExpanded).toBe('false')
 })
+
+it('opens the cited passage from the right answer and lets a visitor edit a follow-up', async () => {
+  vi.mocked(streamChat).mockImplementation(async ({ question }, emit) => {
+    const chunks = ['First', 'Second'].map((title) => ({
+      title: 'Work',
+      content: `Topic: ${title}\n\n${question} ${title}`,
+      score: 0.9,
+      source: 'work.md',
+    }))
+    emit({ type: 'sources', chunks, latencies: {} })
+    emit({ type: 'token', token: 'A **fact [S2]**. `[S1]` [S8] [site](https://example.com)' })
+    emit({
+      type: 'done', requestId: 'test', requestedModel: 'm', servedModel: 'm',
+      fallbackUsed: false, attempts: [], latencies: { totalMs: 42 },
+    })
+  })
+  click('.prompt-grid button')
+  const original = input().value
+  const send = () => act(async () => container.querySelector<HTMLButtonElement>('.composer button')!.click())
+  await send()
+  expect(container.querySelector('.source-rail')).toBeNull()
+  expect(container.querySelectorAll('.citation')).toHaveLength(1)
+  expect(container.querySelector('.answer-copy code')?.textContent).toBe('[S1]')
+  expect(container.querySelector('.answer-copy a')?.getAttribute('href')).toBe('https://example.com')
+  expect(container.querySelector('details.answer-details')?.hasAttribute('open')).toBe(false)
+  click('.follow-up button')
+  expect(input().value).toContain('internship')
+  expect(streamChat).toHaveBeenCalledTimes(1)
+  await send()
+  expect(vi.mocked(streamChat).mock.calls[1][0].history[1].content).toContain('[S2]')
+  const citation = container.querySelector<HTMLButtonElement>('.citation')!
+  expect(citation.title).toBe('Second')
+  citation.focus()
+  click('.citation')
+  expect(container.querySelector('.source-card.is-selected p')?.textContent).toBe(original + ' Second')
+  expect(document.activeElement).toBe(container.querySelector('.is-selected .source-title'))
+  click('.source-title')
+  expect(container.querySelector('.is-selected p')?.textContent).toBe(original + ' First')
+  click('.evidence-close')
+  expect(document.activeElement).toBe(citation)
+  expect(container.querySelector('.source-rail')).toBeNull()
+})
