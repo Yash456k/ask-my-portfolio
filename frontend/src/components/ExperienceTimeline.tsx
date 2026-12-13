@@ -3,6 +3,7 @@ import type { CSSProperties, KeyboardEvent, PointerEvent } from 'react'
 import { experienceItems } from '../data/experience'
 import { cardSwipeDirection, wrapIndex } from '../lib/revolver'
 import type { ProjectItem } from './projectTypes'
+import { Icon } from './Icon'
 
 const chapters = [experienceItems[2], experienceItems[1], experienceItems[0]]
 const labels = ['2024', '2026', 'Now']
@@ -148,8 +149,8 @@ export function ExperienceTimeline({ project, projectOpen }: Props) {
       </div>
       <div className="career-navigation">
         <div className="deck-buttons">
-          <button type="button" aria-label="Previous experience" onClick={() => select(active - 1)}>←</button>
-          <button type="button" aria-label="Next experience" onClick={() => select(active + 1)}>→</button>
+          <button type="button" aria-label="Previous experience" onClick={() => select(active - 1)}><Icon name="left" /></button>
+          <button type="button" aria-label="Next experience" onClick={() => select(active + 1)}><Icon name="right" /></button>
         </div><span>{String(active + 1).padStart(2, '0')} <i>/ 03</i></span><span className="career-drag-hint" id="career-gesture"><span className="gesture-cue" aria-hidden="true" />Drag to explore</span></div>
     </div>
   )

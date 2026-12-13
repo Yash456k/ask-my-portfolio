@@ -1,3 +1,14 @@
+.ui-icon {
+  flex: none;
+  vertical-align: -0.125em;
+}
+.primary-link .ui-icon,
+.view-all-projects .ui-icon,
+.scroll-cue .ui-icon {
+  width: 1.15em;
+  height: 1.15em;
+}
+
 /* Work */
 .tactile-work .split-panel-intro {
   border-bottom: 1px solid var(--line);
@@ -393,7 +404,7 @@
   background: #ff845e0c;
   border-color: #ff845e66;
 }
-.prompt-grid svg {
+.prompt-grid button > svg {
   width: 19px;
   height: 19px;
   flex-shrink: 0;

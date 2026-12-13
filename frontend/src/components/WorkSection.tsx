@@ -6,6 +6,7 @@ import { ProjectRevolver } from './ProjectRevolver'
 import type { ProjectItem } from './projectTypes'
 import { ExperienceTimeline } from './ExperienceTimeline'
 import { projectPointerPosition } from '../lib/revolver'
+import { Icon } from './Icon'
 
 const projectItems = projectsData as readonly ProjectItem[]
 const projectDates = projectItems.map((project) => project.startedOn)
@@ -137,7 +138,7 @@ export function WorkSection({ onNavigate }: WorkSectionProps) {
                   href="/projects"
                   onClick={(event) => { event.preventDefault(); onNavigate('/projects') }}
                 >
-                  All projects <span aria-hidden="true">↗</span>
+                  All projects <span aria-hidden="true"><Icon name="upRight" /></span>
                 </a>
               </header>
 

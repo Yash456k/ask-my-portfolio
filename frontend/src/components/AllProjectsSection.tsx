@@ -1,5 +1,6 @@
 import projectsData from '../data/projects.json'
 import type { ProjectItem } from './projectTypes'
+import { Icon } from './Icon'
 
 const projects = projectsData as readonly ProjectItem[]
 
@@ -13,7 +14,7 @@ export function AllProjectsSection({ onNavigate }: AllProjectsSectionProps) {
       <header className="section-header all-projects-header">
         <p>Projects</p>
         <a className="route-header-home" href="/" onClick={(event) => { event.preventDefault(); onNavigate('/') }}>
-          <span aria-hidden="true">←</span> Home
+          <span aria-hidden="true"><Icon name="left" /></span> Home
         </a>
       </header>
 
@@ -23,7 +24,7 @@ export function AllProjectsSection({ onNavigate }: AllProjectsSectionProps) {
           <h2 id="all-projects-title">Every project,<br /><em>in one place.</em></h2>
           <p>Production systems, useful experiments, and things that made it into people’s hands.</p>
           <a className="route-back-link" href="/" onClick={(event) => { event.preventDefault(); onNavigate('/') }}>
-            <span aria-hidden="true">←</span> Back to portfolio
+            <span aria-hidden="true"><Icon name="left" /></span> Back to portfolio
           </a>
         </div>
 
@@ -43,7 +44,7 @@ export function AllProjectsSection({ onNavigate }: AllProjectsSectionProps) {
               <footer>
                 <span>{project.tags.slice(0, 3).join(' · ')}</span>
                 <a href={project.href} target={project.external ? '_blank' : undefined} rel={project.external ? 'noreferrer' : undefined}>
-                  Open project <span aria-hidden="true">↗</span>
+                  Open project <span aria-hidden="true"><Icon name="upRight" /></span>
                 </a>
               </footer>
             </article>

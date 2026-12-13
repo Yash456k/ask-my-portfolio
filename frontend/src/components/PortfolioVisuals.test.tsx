@@ -4,6 +4,9 @@ import { ActivityLandscape } from './ActivityLandscape'
 import { ProjectDemo } from './ProjectDemo'
 import { ChatWelcome } from './ChatWelcome'
 import { LandingSection } from './LandingSection'
+import { WorkSection } from './WorkSection'
+import { AboutSection } from './AboutSection'
+import { AllProjectsSection } from './AllProjectsSection'
 
 describe('portfolio visuals', () => {
   it('does not render a theme switcher or read a stored palette', () => {
@@ -11,6 +14,14 @@ describe('portfolio visuals', () => {
     expect(markup).not.toContain('palette-picker')
     expect(markup).not.toContain('Choose color theme')
     expect(markup).toContain('Yash')
+  })
+
+  it('draws action arrows with SVG to avoid emoji substitution on phones', () => {
+    for (const Section of [LandingSection, WorkSection, AboutSection, AllProjectsSection]) {
+      const markup = renderToStaticMarkup(<Section onNavigate={() => {}} />)
+      expect(markup).not.toMatch(/[↗↘↙]/)
+      expect(markup).toContain('<svg class="ui-icon"')
+    }
   })
 
   it('uses separate palettes for the two activity sources', () => {

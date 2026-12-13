@@ -1,4 +1,5 @@
 import { ActivityDeck } from './ActivityDeck'
+import { Icon } from './Icon'
 
 type LandingSectionProps = {
   onNavigate: (path: string) => void
@@ -42,7 +43,7 @@ export function LandingSection({ onNavigate }: LandingSectionProps) {
             About
           </a>
           <a className="nav-contact" href="mailto:yash456k@gmail.com">
-            Let&apos;s talk<span aria-hidden="true"> ↗</span>
+            Let&apos;s talk<span aria-hidden="true"><Icon name="upRight" /></span>
           </a>
         </nav>
       </header>
@@ -58,7 +59,7 @@ export function LandingSection({ onNavigate }: LandingSectionProps) {
           </p>
           <div className="landing-actions">
             <a className="primary-link" href="#work">
-              Explore selected work <span aria-hidden="true">↘</span>
+              Explore selected work <span aria-hidden="true"><Icon name="downRight" /></span>
             </a>
             <a className="text-link" href="#playground">
               Ask my portfolio
@@ -78,7 +79,7 @@ export function LandingSection({ onNavigate }: LandingSectionProps) {
 
         <a className="scroll-cue" href="#work" aria-label="Continue to experience and projects">
           <span>Scroll to explore</span>
-          <b aria-hidden="true">↓</b>
+          <b aria-hidden="true"><Icon name="down" /></b>
         </a>
       </div>
     </section>

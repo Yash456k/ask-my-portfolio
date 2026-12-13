@@ -25,6 +25,7 @@ import { followUpFor } from './lib/prompts'
 import { sourcePassage } from './lib/source'
 import { useChatSize } from './lib/useChatSize'
 import { WorkSection } from './components/WorkSection'
+import { Icon } from './components/Icon'
 import type {
   AssistantMessage,
   ConversationSignals,
@@ -542,7 +543,7 @@ const AssistantAnswer = memo(function AssistantAnswer({
   return (
     <article className={`message assistant-message is-${message.status}`} aria-label="RAG answer">
       <div className="assistant-orb" aria-hidden="true">
-        ✧
+        <Icon name="sparkle" />
       </div>
       <div className="assistant-content">
         <div className="answer-copy" aria-live="polite" aria-busy={isWorking}>
@@ -1142,7 +1143,7 @@ function App() {
                 <div className="header-stage">
                   <header className="portfolio-chat-bar">
                     <h2 id="page-title-chat">
-                      <span aria-hidden="true">✳</span> Portfolio AI
+                      <span aria-hidden="true"><Icon name="burst" /></span> Portfolio AI
                     </h2>
                     {workspaceOpen && (
                       <ModelControls
@@ -1231,7 +1232,7 @@ function App() {
                       {followUp && (
                         <div className="follow-up">
                           <button type="button" onClick={() => choosePrompt(followUp)}>
-                            <span aria-hidden="true">↳</span> {followUp}
+                            <span aria-hidden="true"><Icon name="reply" /></span> {followUp}
                           </button>
                         </div>
                       )}

@@ -1,3 +1,5 @@
+import { Icon } from './Icon'
+
 const experience = [
   {
     period: '2026 — Present',
@@ -29,7 +31,7 @@ export function AboutSection({ onNavigate }: AboutSectionProps) {
       <header className="section-header about-header">
         <p><span>04</span> About</p>
         <a className="route-header-home" href="/" onClick={(event) => { event.preventDefault(); onNavigate('/') }}>
-          <span aria-hidden="true">←</span> Home
+          <span aria-hidden="true"><Icon name="left" /></span> Home
         </a>
       </header>
 
@@ -42,7 +44,7 @@ export function AboutSection({ onNavigate }: AboutSectionProps) {
             reliability—and the quiet details that make it intuitive above the surface.
           </p>
           <a className="route-back-link" href="/" onClick={(event) => { event.preventDefault(); onNavigate('/') }}>
-            <span aria-hidden="true">←</span> Back to portfolio
+            <span aria-hidden="true"><Icon name="left" /></span> Back to portfolio
           </a>
           <div className="availability-note">
             <span aria-hidden="true" />
@@ -67,7 +69,7 @@ export function AboutSection({ onNavigate }: AboutSectionProps) {
       <footer className="contact-footer" id="contact">
         <div>
           <p>Have a difficult, useful thing to build?</p>
-          <a href="mailto:yash456k@gmail.com">yash456k@gmail.com <span aria-hidden="true">↗</span></a>
+          <a href="mailto:yash456k@gmail.com">yash456k@gmail.com <span aria-hidden="true"><Icon name="upRight" /></span></a>
         </div>
         <nav aria-label="Social links">
           <a href="https://github.com/Yash456k" target="_blank" rel="noreferrer">GitHub</a>

@@ -40,6 +40,12 @@ afterEach(() => {
   vi.unstubAllGlobals()
 })
 
+it('renders the chat emblem and prompt arrows without emoji glyphs', () => {
+  expect(container.textContent).not.toMatch(/[✳↗]/)
+  expect(container.querySelector('#page-title-chat svg[aria-hidden="true"]')).toBeTruthy()
+  expect(container.querySelectorAll('.prompt-grid .ui-icon')).toHaveLength(4)
+})
+
 it('opens on focus, minimizes on Escape and shows settings only while open', () => {
   expect(resize().ariaExpanded).toBe('false')
   expect(container.querySelector('.model-panel')).toBeNull()

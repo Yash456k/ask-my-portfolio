@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import type { CSSProperties, KeyboardEvent, PointerEvent, TouchEvent } from 'react'
 import { springStep, wrapIndex } from '../lib/revolver'
 import type { ProjectItem } from './projectTypes'
+import { Icon } from './Icon'
 
 type ProjectRevolverProps = {
   projects: readonly ProjectItem[]
@@ -279,11 +280,11 @@ export function ProjectRevolver({ projects, activeIndex, onChange, onOpen, onPos
       <p className="reel-summary">{selectedProject.oneLiner}</p>
       <div className="reel-footer">
         <div className="deck-buttons">
-          <button type="button" aria-label="Previous project" onClick={() => rotate(-1)}>↑</button>
-          <button type="button" aria-label="Next project" onClick={() => rotate(1)}>↓</button>
+          <button type="button" aria-label="Previous project" onClick={() => rotate(-1)}><Icon name="up" /></button>
+          <button type="button" aria-label="Next project" onClick={() => rotate(1)}><Icon name="down" /></button>
         </div>
         <span className="reel-hint" id="project-gesture"><span className="gesture-cue is-vertical" aria-hidden="true" /><span className="desktop-reel-hint">Scroll or drag to explore</span><span className="mobile-reel-hint">Swipe up or down to explore</span></span>
-        <button type="button" className="reel-open" onClick={openProject} aria-label={`View ${selectedProject.title}`}>View project <span aria-hidden="true">↗</span></button>
+        <button type="button" className="reel-open" onClick={openProject} aria-label={`View ${selectedProject.title}`}>View project <span aria-hidden="true"><Icon name="upRight" /></span></button>
       </div>
       <span className="visually-hidden" aria-live="polite">Selected: {selectedProject.title}</span>
     </div>

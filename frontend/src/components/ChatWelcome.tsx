@@ -1,4 +1,5 @@
 import { suggestions } from '../lib/prompts'
+import { Icon } from './Icon'
 
 export function ChatWelcome({ onChoose }: { onChoose: (prompt: string) => void }) {
   return (
@@ -30,7 +31,7 @@ export function ChatWelcome({ onChoose }: { onChoose: (prompt: string) => void }
               <path d={icon} />
             </svg>
             {prompt}
-            <span aria-hidden="true">↗</span>
+            <span aria-hidden="true"><Icon name="upRight" /></span>
           </button>
         ))}
       </div>

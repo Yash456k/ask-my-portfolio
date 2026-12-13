@@ -1,4 +1,5 @@
 import type { ProjectItem } from './projectTypes'
+import { Icon } from './Icon'
 
 type ProjectDetailProps = {
   project: ProjectItem
@@ -31,11 +32,11 @@ export function ProjectDetail({ project, onBack }: ProjectDetailProps) {
       <footer className="project-focus-footer">
         <nav aria-label={`${project.title} links`}>
           <a href={project.href} target={project.external ? '_blank' : undefined} rel={project.external ? 'noreferrer' : undefined}>
-            {project.linkLabel} <span aria-hidden="true">↗</span>
+            {project.linkLabel} <span aria-hidden="true"><Icon name="upRight" /></span>
           </a>
-          <a href={project.repository} target="_blank" rel="noreferrer">Source <span aria-hidden="true">↗</span></a>
+          <a href={project.repository} target="_blank" rel="noreferrer">Source <span aria-hidden="true"><Icon name="upRight" /></span></a>
         </nav>
-        <button type="button" className="reel-open project-back" onClick={onBack}>Back to revolver <span aria-hidden="true">↙</span></button>
+        <button type="button" className="reel-open project-back" onClick={onBack}>Back to revolver <span aria-hidden="true"><Icon name="downLeft" /></span></button>
       </footer>
     </article>
   )

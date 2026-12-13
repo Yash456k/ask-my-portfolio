@@ -1,5 +1,6 @@
 import { memo, useId, useMemo, useState } from 'react'
 import { terrain } from '../lib/terrain'
+import { Icon } from './Icon'
 
 type Day = { date: string; count: number }
 const short = new Intl.NumberFormat('en', { notation: 'compact', maximumFractionDigits: 1 })
@@ -117,7 +118,7 @@ export function ActivityLandscape({ days, tokens }: { days: Day[]; tokens: boole
       </div>
       {picked !== null && (
         <button className="ridge-reset" onClick={() => setPicked(null)}>
-          Show peak ↺
+          Show peak <Icon name="reset" />
         </button>
       )}
     </div>
