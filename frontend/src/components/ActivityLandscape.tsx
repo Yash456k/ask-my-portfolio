@@ -29,25 +29,14 @@ const Ridges = memo(function Ridges({ lines }: { lines: string[] }) {
         />
       ))}
       {lines.map((d, i) => (
-        <g key={i}>
-          <path
-            d={d}
-            fill="var(--ridge-fill)"
-            stroke={`url(#${id})`}
-            strokeWidth={i ? 1.15 : 1.8}
-            strokeOpacity={1 - i * 0.015}
-          />
-          {i % 7 === 0 && (
-            <path
-              className="ridge-glint"
-              style={{ animationDelay: -i * 0.71 + 's' }}
-              d={d}
-              fill="none"
-              stroke="var(--ridge-tip)"
-              strokeDasharray="35 2400"
-            />
-          )}
-        </g>
+        <path
+          key={i}
+          d={d}
+          fill="var(--ridge-fill)"
+          stroke={`url(#${id})`}
+          strokeWidth={i ? 1.15 : 1.8}
+          strokeOpacity={1 - i * 0.015}
+        />
       ))}
     </svg>
   )

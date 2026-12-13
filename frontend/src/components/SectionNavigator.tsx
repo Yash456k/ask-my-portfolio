@@ -13,14 +13,17 @@ export function SectionNavigator() {
     const root = document.querySelector<HTMLElement>('.portfolio-site')
     if (!root) return
 
+    const visibility = new Map<string, number>()
     const observer = new IntersectionObserver(
       (entries) => {
-        const visible = entries
-          .filter((entry) => entry.isIntersecting)
-          .sort((a, b) => b.intersectionRatio - a.intersectionRatio)[0]
-        if (visible?.target.id) setActiveSection(visible.target.id)
+        for (const entry of entries) {
+          visibility.set(entry.target.id, entry.intersectionRatio)
+          entry.target.classList.toggle('is-offscreen', entry.intersectionRatio < 0.001)
+        }
+        const [visible] = [...visibility].sort((a, b) => b[1] - a[1])
+        if (visible?.[1]) setActiveSection(visible[0])
       },
-      { root, threshold: [0.4, 0.6, 0.8] },
+      { root, threshold: [0.001, 0.25, 0.5, 0.75, 1] },
     )
 
     sections.forEach(({ id }) => {

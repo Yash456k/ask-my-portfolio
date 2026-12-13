@@ -215,6 +215,7 @@
   grid-template-columns: minmax(0, 1fr) clamp(290px, 26vw, 348px);
 }
 #playground .chat-column {
+  grid-template-columns: minmax(0, 1fr);
   padding: 0 26px 18px;
   min-height: 0;
   height: 100%;
@@ -719,5 +720,98 @@
   }
   .prompt-grid button {
     padding: 9px;
+  }
+}
+
+/* The card stays centered. useChatSize animates its transform between these layouts. */
+#playground .portfolio-card {
+  transition: none;
+  transform-origin: center;
+}
+#playground .portfolio-card:not(.is-active) {
+  width: min(764px, 100%);
+  height: min(524px, 90%);
+  cursor: zoom-in;
+  border-color: #ffb78938;
+  box-shadow: 0 20px 100px #ff692008;
+}
+#playground .portfolio-card:not(.is-active):hover {
+  border-color: #ffb78955;
+}
+#playground .portfolio-card:not(.is-active) .portfolio-chat-bar {
+  padding-block: 12px;
+}
+#playground .portfolio-card:not(.is-active) .chat-welcome {
+  padding-block: 14px;
+}
+#playground .portfolio-card:not(.is-active) .chat-sunrise {
+  width: 215px;
+  margin-bottom: 14px;
+}
+#playground .portfolio-card:not(.is-active) .chat-welcome h2 {
+  font-size: clamp(43px, 8cqw, 60px);
+}
+#playground .portfolio-card:not(.is-active) .chat-welcome p {
+  margin-top: 6px;
+  font-size: 14px;
+}
+#playground .portfolio-card:not(.is-active) .prompt-grid {
+  margin-top: 22px;
+}
+#playground .portfolio-card:not(.is-active) .prompt-grid button {
+  padding: 12px 14px;
+  font-size: 13px;
+}
+#playground .chat-tools .chat-resize {
+  color: var(--red-dark);
+  cursor: zoom-in;
+}
+#playground .chat-resize svg {
+  width: 16px;
+  height: 16px;
+}
+#playground .is-active .chat-tools .chat-resize {
+  padding: 0;
+  cursor: zoom-out;
+}
+#playground .chat-column,
+#playground .composer-input,
+#playground .chat-tools button {
+  transition: background-color .18s, border-color .18s, color .18s;
+}
+#playground .chat-scroll {
+  overflow-anchor: none;
+}
+@media (max-width: 800px) {
+  #playground .portfolio-card:not(.is-active) {
+    width: min(92%, 540px);
+    height: min(540px, 84%);
+  }
+  #playground .portfolio-card:not(.is-active) .chat-welcome h2 {
+    font-size: clamp(33px, 12cqw, 52px);
+  }
+  #playground .portfolio-card:not(.is-active) .prompt-grid {
+    margin-top: 16px;
+    gap: 7px;
+  }
+  #playground .portfolio-card:not(.is-active) .prompt-grid button {
+    padding: 10px;
+  }
+  #playground .chat-resize span {
+    display: none;
+  }
+  #playground .chat-tools .chat-resize {
+    padding: 0;
+  }
+}
+@media (max-height: 700px), (max-width: 355px) {
+  #playground .portfolio-card:not(.is-active) .prompt-grid button:nth-child(n + 3) {
+    display: none;
+  }
+}
+@media (max-height: 530px) {
+  #playground .portfolio-card:not(.is-active) .chat-sunrise,
+  #playground .portfolio-card:not(.is-active) .chat-welcome p {
+    display: none;
   }
 }

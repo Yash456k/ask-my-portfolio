@@ -395,14 +395,6 @@
   background: #151515;
   border-radius: 18px;
 }
-.ridge-glint {
-  animation: ridge-flow 16s linear infinite;
-}
-@keyframes ridge-flow {
-  to {
-    stroke-dashoffset: -2435;
-  }
-}
 @keyframes ridge-ping {
   0% {
     opacity: 1;
@@ -659,9 +651,6 @@
     height: auto;
     min-height: 206px;
   }
-  .ridge-glint {
-    display: none;
-  }
 }
 @media (max-width: 400px) {
   [data-theme='black'] .portfolio-nav nav {
@@ -699,8 +688,7 @@
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .ridge-marker::before,
-  .ridge-glint {
+  .ridge-marker::before {
     animation: none;
   }
   .ridge-tabs span,
@@ -779,4 +767,10 @@
       opacity: 1;
     }
   }
+}
+
+/* Stop continuous SVG paint work as soon as its section leaves the viewport. */
+.is-offscreen .ridge-marker::before,
+#work.is-offscreen .project-demo * {
+  animation-play-state: paused;
 }

@@ -4,6 +4,7 @@ import {
   type KeyboardEvent,
   type MouseEvent as ReactMouseEvent,
   type PointerEvent as ReactPointerEvent,
+  memo,
   useCallback,
   useEffect,
   useMemo,
@@ -20,6 +21,7 @@ import { LandingSection } from './components/LandingSection'
 import { SectionNavigator } from './components/SectionNavigator'
 import { emotionColor } from './emotions'
 import { ChatWelcome } from './components/ChatWelcome'
+import { useChatSize } from './lib/useChatSize'
 import { WorkSection } from './components/WorkSection'
 import type {
   AssistantMessage,
@@ -168,7 +170,9 @@ function ThemeSelect({ label, options, value, disabled, onChange }: ThemeSelectP
         onClick={() => setOpen((current) => !current)}
       >
         <span>{selected?.label}</span>
-        <svg viewBox="0 0 12 12" aria-hidden="true"><path d="m2.5 4.5 3.5 3 3.5-3" /></svg>
+        <svg viewBox="0 0 12 12" aria-hidden="true">
+          <path d="m2.5 4.5 3.5 3 3.5-3" />
+        </svg>
       </button>
       {open && (
         <div className="select-menu" role="listbox" aria-label={label}>
@@ -231,7 +235,9 @@ function ModelControls({
 
   return (
     <section className={`model-panel ${compact ? 'is-compact' : ''}`} aria-labelledby={panelTitleId}>
-      <h2 className="visually-hidden" id={panelTitleId}>Choose the route</h2>
+      <h2 className="visually-hidden" id={panelTitleId}>
+        Choose the route
+      </h2>
       <div className="model-grid">
         <ThemeSelect
           label="Embedding"
@@ -272,7 +278,9 @@ function ModelControls({
                 disabled={disabled}
               >
                 {config.retrieval.selectableTopK.map((value) => (
-                  <option key={value} value={value}>Top {value}</option>
+                  <option key={value} value={value}>
+                    Top {value}
+                  </option>
                 ))}
               </select>
             </label>
@@ -288,8 +296,7 @@ function ModelControls({
             {embedder && (
               <span className="optimization-readout">
                 {embedder.optimization.portfolioTuned ? 'Fine-tuned' : 'Baseline'} ·{' '}
-                {embedder.optimization.queryTransform} · threshold{' '}
-                {embedder.optimization.minimumScore.toFixed(2)}
+                {embedder.optimization.queryTransform} · threshold {embedder.optimization.minimumScore.toFixed(2)}
               </span>
             )}
           </div>
@@ -322,9 +329,7 @@ function SourceCard({ chunk, index }: { chunk: RetrievedChunk; index: number }) 
       <p>{preview}</p>
       <footer className="source-meta">
         <span>Chunk {index + 1}</span>
-        <strong aria-label={`Similarity score ${chunk.score.toFixed(2)}`}>
-          Score: {chunk.score.toFixed(2)}
-        </strong>
+        <strong aria-label={`Similarity score ${chunk.score.toFixed(2)}`}>Score: {chunk.score.toFixed(2)}</strong>
       </footer>
     </article>
   )
@@ -405,7 +410,9 @@ function RetrievedRail({
             onClick={toggleFromKeyboard}
             aria-label="Close sources"
           >
-            <svg viewBox="0 0 12 12" aria-hidden="true"><path d="m8 2.5-3.5 3.5L8 9.5" /></svg>
+            <svg viewBox="0 0 12 12" aria-hidden="true">
+              <path d="m8 2.5-3.5 3.5L8 9.5" />
+            </svg>
           </button>
         )}
       </header>
@@ -413,7 +420,9 @@ function RetrievedRail({
         {visibleChunks.map((chunk, index) => (
           <SourceCard key={`${chunk.id ?? chunk.source}-${index}`} chunk={chunk} index={index} />
         ))}
-        {visibleChunks.length === 0 && <p className="source-empty">Evidence will appear when retrieval completes.</p>}
+        {visibleChunks.length === 0 && (
+          <p className="source-empty">Evidence will appear when retrieval completes.</p>
+        )}
       </div>
     </aside>
   )
@@ -446,12 +455,21 @@ function AnswerSignals({ signals }: { signals: ConversationSignals }) {
       <span className="signal-chip" title={confidence(signals.intentConfidence)}>
         {INTENT_LABELS[signals.intent]}
       </span>
-      <span className={`signal-chip coverage-${signals.coverage}`} title={`Jev · ${Math.round(signals.noneProbability * 100)}% not covered`}>
+      <span
+        className={`signal-chip coverage-${signals.coverage}`}
+        title={`Jev · ${Math.round(signals.noneProbability * 100)}% not covered`}
+      >
         {COVERAGE_LABELS[signals.coverage]}
       </span>
-      <span className={`signal-mood mood-${mood}`} title={`Chat mood: ${moodLabel}`} aria-label={`Chat mood: ${moodLabel}`}>
+      <span
+        className={`signal-mood mood-${mood}`}
+        title={`Chat mood: ${moodLabel}`}
+        aria-label={`Chat mood: ${moodLabel}`}
+      >
         Mood
-        <i aria-hidden="true"><b style={{ width: `${Math.max(6, signals.mood * 100)}%` }} /></i>
+        <i aria-hidden="true">
+          <b style={{ width: `${Math.max(6, signals.mood * 100)}%` }} />
+        </i>
       </span>
     </span>
   )
@@ -476,7 +494,13 @@ function EmotionTags({ emotions }: { emotions: ConversationSignals['emotions'] }
   )
 }
 
-function AssistantAnswer({ message, onShowSources }: { message: AssistantMessage; onShowSources?: () => void }) {
+const AssistantAnswer = memo(function AssistantAnswer({
+  message,
+  onShowSources,
+}: {
+  message: AssistantMessage
+  onShowSources: (id: string) => void
+}) {
   const isWorking = message.status === 'retrieving' || message.status === 'streaming'
   const servedLabel =
     message.servedModelLabel ??
@@ -484,7 +508,9 @@ function AssistantAnswer({ message, onShowSources }: { message: AssistantMessage
 
   return (
     <article className={`message assistant-message is-${message.status}`} aria-label="RAG answer">
-      <div className="assistant-orb" aria-hidden="true">✧</div>
+      <div className="assistant-orb" aria-hidden="true">
+        ✧
+      </div>
       <div className="assistant-content">
         <div className="answer-copy" aria-live="polite" aria-busy={isWorking}>
           {message.content ? (
@@ -508,15 +534,20 @@ function AssistantAnswer({ message, onShowSources }: { message: AssistantMessage
           )}
         </div>
         <div className="message-meta">
-          <span>{servedLabel}{message.fallbackUsed ? ' · fallback' : ''}</span>
+          <span>
+            {servedLabel}
+            {message.fallbackUsed ? ' · fallback' : ''}
+          </span>
           <span>
             {message.latencies.totalMs === undefined
-              ? message.status === 'complete' ? 'Complete' : 'Working…'
+              ? message.status === 'complete'
+                ? 'Complete'
+                : 'Working…'
               : `${Math.round(message.latencies.totalMs)} ms`}
           </span>
         </div>
-        {message.chunks.length > 0 && onShowSources && (
-          <button className="answer-sources" type="button" onClick={onShowSources}>
+        {message.chunks.length > 0 && (
+          <button className="answer-sources" type="button" onClick={() => onShowSources(message.id)}>
             <svg viewBox="0 0 24 24" aria-hidden="true">
               <path d="M3.5 5.5c3-.8 5.8-.2 8.5 1.7v12c-2.7-1.9-5.5-2.5-8.5-1.7zM20.5 5.5c-3-.8-5.8-.2-8.5 1.7v12c2.7-1.9 5.5-2.5 8.5-1.7z" />
             </svg>
@@ -527,9 +558,15 @@ function AssistantAnswer({ message, onShowSources }: { message: AssistantMessage
       </div>
     </article>
   )
-}
+})
 
-function ChatTranscript({ messages, onShowSources }: { messages: ChatMessage[]; onShowSources: (id: string) => void }) {
+function ChatTranscript({
+  messages,
+  onShowSources,
+}: {
+  messages: ChatMessage[]
+  onShowSources: (id: string) => void
+}) {
   return (
     <div className="transcript">
       {messages.map((message) =>
@@ -538,7 +575,7 @@ function ChatTranscript({ messages, onShowSources }: { messages: ChatMessage[]; 
             <p>{message.content}</p>
           </article>
         ) : (
-          <AssistantAnswer key={message.id} message={message} onShowSources={() => onShowSources(message.id)} />
+          <AssistantAnswer key={message.id} message={message} onShowSources={onShowSources} />
         ),
       )}
     </div>
@@ -572,7 +609,9 @@ function Composer({ value, disabled, expanded, onChange, onSubmit, onEngage, inp
 
   return (
     <form className="composer" onSubmit={submit} aria-label="Ask Yash's portfolio">
-      <label className="visually-hidden" htmlFor="question-input">Ask about Yash</label>
+      <label className="visually-hidden" htmlFor="question-input">
+        Ask about Yash
+      </label>
       <div className="composer-input">
         <textarea
           id="question-input"
@@ -580,13 +619,14 @@ function Composer({ value, disabled, expanded, onChange, onSubmit, onEngage, inp
           value={value}
           onChange={(event) => onChange(event.target.value)}
           onKeyDown={handleKeyDown}
-          onPointerDown={onEngage}
           onFocus={onEngage}
           placeholder="Ask about my work…"
           rows={1}
           maxLength={QUESTION_LIMIT}
           disabled={disabled}
-          aria-describedby={expanded ? 'composer-help composer-count composer-notice' : 'composer-help composer-count'}
+          aria-describedby={
+            expanded ? 'composer-help composer-count composer-notice' : 'composer-help composer-count'
+          }
         />
         <button type="submit" disabled={!canSubmit} aria-label="Send question">
           <span className="visually-hidden">{disabled ? 'Working' : 'Send'}</span>
@@ -610,6 +650,17 @@ function Composer({ value, disabled, expanded, onChange, onSubmit, onEngage, inp
   )
 }
 
+// Typing and streamed replies do not change the graph or either project slider.
+const PortfolioSections = memo(function PortfolioSections({ navigate }: { navigate: (path: string) => void }) {
+  return (
+    <>
+      <SectionNavigator />
+      <LandingSection onNavigate={navigate} />
+      <WorkSection onNavigate={navigate} />
+    </>
+  )
+})
+
 function App() {
   const [route, setRoute] = useState<PortfolioRoute>(() => routeFromPath(window.location.pathname))
   const [config, setConfig] = useState<PlaygroundConfig | null>(null)
@@ -622,9 +673,10 @@ function App() {
   const [question, setQuestion] = useState('')
   const [messages, setMessages] = useState<ChatMessage[]>([])
   const [isStreaming, setIsStreaming] = useState(false)
-  const [workspaceOpen, setWorkspaceOpen] = useState(false)
+  const { expanded: workspaceOpen, resize, cardRef } = useChatSize()
+  const followAnswer = useRef(true)
   const [sourceAnswerId, setSourceAnswerId] = useState<string | null>(null)
-  const evidenceOpen = sourceAnswerId !== null
+  const evidenceOpen = workspaceOpen && sourceAnswerId !== null
   const chatScrollRef = useRef<HTMLDivElement>(null)
   const inputRef = useRef<HTMLTextAreaElement>(null)
   const activeRequest = useRef<AbortController | null>(null)
@@ -703,12 +755,13 @@ function App() {
   }, [loadAttempt])
 
   useEffect(() => {
-    const chatScroll = chatScrollRef.current
-    chatScroll?.scrollTo({
-      top: chatScroll.scrollHeight,
-      behavior: isStreaming ? 'smooth' : 'auto',
+    if (!messages.length || !followAnswer.current) return
+    const frame = requestAnimationFrame(() => {
+      const chat = chatScrollRef.current
+      if (chat && followAnswer.current) chat.scrollTop = chat.scrollHeight
     })
-  }, [messages, isStreaming])
+    return () => cancelAnimationFrame(frame)
+  }, [messages, workspaceOpen, evidenceOpen])
 
   useEffect(
     () => () => {
@@ -737,31 +790,21 @@ function App() {
     ) ?? latestAssistant
   const railChunks = sourceAnswer?.chunks ?? []
 
-  const openWorkspace = useCallback(() => {
-    if (workspaceOpen) return
-    setWorkspaceOpen(true)
+  const openWorkspace = useCallback(() => resize(true), [resize])
+
+  const minimize = useCallback(() => {
+    inputRef.current?.blur()
     setSourceAnswerId(null)
-  }, [workspaceOpen])
+    resize(false)
+  }, [resize])
 
-  useEffect(() => {
-    if (!workspaceOpen) return
-
-    const portfolio = document.querySelector<HTMLElement>('.portfolio-site')
-    const playground = document.getElementById('playground')
-    if (!portfolio || !playground) return
-
-    const pinPlayground = () => {
-      portfolio.scrollTop = playground.offsetTop
-    }
-    pinPlayground()
-    const animationFrame = window.requestAnimationFrame(pinPlayground)
-    const transitionTimer = window.setTimeout(pinPlayground, 540)
-
-    return () => {
-      window.cancelAnimationFrame(animationFrame)
-      window.clearTimeout(transitionTimer)
-    }
-  }, [evidenceOpen, workspaceOpen])
+  const showSources = useCallback(
+    (id: string) => {
+      openWorkspace()
+      setSourceAnswerId(id)
+    },
+    [openWorkspace],
+  )
 
   useEffect(() => {
     if (!workspaceOpen || question.trim() || messages.length > 0 || isStreaming) return
@@ -769,15 +812,12 @@ function App() {
     const collapseEmptyWorkspace = (event: PointerEvent) => {
       const target = event.target instanceof Element ? event.target : null
       if (target?.closest('.portfolio-card')) return
-      inputRef.current?.blur()
-      if (chatScrollRef.current) chatScrollRef.current.scrollTop = 0
-      setWorkspaceOpen(false)
-      setSourceAnswerId(null)
+      minimize()
     }
 
     document.addEventListener('pointerdown', collapseEmptyWorkspace)
     return () => document.removeEventListener('pointerdown', collapseEmptyWorkspace)
-  }, [isStreaming, messages.length, question, workspaceOpen])
+  }, [isStreaming, messages.length, minimize, question, workspaceOpen])
 
   const clearChat = useCallback(() => {
     activeRequest.current?.abort()
@@ -787,9 +827,8 @@ function App() {
     setMessages([])
     setQuestion('')
     setIsStreaming(false)
-    setWorkspaceOpen(false)
-    setSourceAnswerId(null)
-  }, [])
+    minimize()
+  }, [minimize])
 
   const toggleEvidence = () => setSourceAnswerId(evidenceOpen ? null : (latestAssistant?.id ?? null))
 
@@ -847,14 +886,39 @@ function App() {
     }
     const controller = new AbortController()
     activeRequest.current = controller
-    setWorkspaceOpen(true)
+    followAnswer.current = true
+    openWorkspace()
     setSourceAnswerId(null)
     setQuestion('')
     setIsStreaming(true)
     setMessages((current) => [...current, userMessage, assistantMessage])
     let terminalEventSeen = false
+    let tokenBuffer = ''
+    let frame: number | undefined
+    // Each batch triggers one Markdown render, even when several tokens arrive together.
+    const flushTokens = () => {
+      if (frame !== undefined) cancelAnimationFrame(frame)
+      frame = undefined
+      const text = tokenBuffer
+      tokenBuffer = ''
+      if (!text || controller.signal.aborted) return
+      setMessages((current) =>
+        updateAssistant(current, answerId, (answer) => ({
+          ...answer,
+          status: 'streaming',
+          content: answer.content + text,
+        })),
+      )
+    }
 
     const handleEvent = (event: StreamEvent) => {
+      if (controller.signal.aborted) return
+      if (event.type === 'token') {
+        tokenBuffer += event.token
+        frame ??= requestAnimationFrame(flushTokens)
+        return
+      }
+      flushTokens()
       if (event.type === 'done' || event.type === 'error') terminalEventSeen = true
       if (event.type === 'sources' && event.chunks.length && window.matchMedia('(min-width: 1000px)').matches) {
         setSourceAnswerId(answerId)
@@ -902,8 +966,6 @@ function App() {
                   noneProbability: event.noneProbability,
                 },
               }
-            case 'token':
-              return { ...answer, status: 'streaming', content: answer.content + event.token }
             case 'done':
               return {
                 ...answer,
@@ -941,6 +1003,7 @@ function App() {
         handleEvent,
         controller.signal,
       )
+      flushTokens()
       if (!terminalEventSeen) {
         setMessages((current) =>
           updateAssistant(current, answerId, (answer) => ({
@@ -951,6 +1014,7 @@ function App() {
         )
       }
     } catch (error) {
+      flushTokens()
       if (error instanceof DOMException && error.name === 'AbortError') return
       const message =
         error instanceof ApiError || error instanceof Error ? error.message : 'The request could not be completed.'
@@ -961,7 +1025,14 @@ function App() {
       if (activeRequest.current === controller) {
         activeRequest.current = null
         setIsStreaming(false)
-        window.setTimeout(() => inputRef.current?.focus(), 0)
+        requestAnimationFrame(() => {
+          const input = inputRef.current
+          if (!input || controller.signal.aborted || !input.closest('.portfolio-card.is-active')) return
+          const bounds = input.getBoundingClientRect()
+          if (bounds.top >= 0 && bounds.bottom <= window.innerHeight && document.activeElement === document.body) {
+            input.focus({ preventScroll: true })
+          }
+        })
       }
     }
   }, [
@@ -971,6 +1042,7 @@ function App() {
     isStreaming,
     messages,
     modelId,
+    openWorkspace,
     question,
     selectedEmbedder,
     selectedModel,
@@ -995,13 +1067,24 @@ function App() {
 
   return (
     <div className="portfolio-site">
-      <SectionNavigator />
-      <LandingSection onNavigate={navigate} />
-      <WorkSection onNavigate={navigate} />
+      <PortfolioSections navigate={navigate} />
       <section className="portfolio-section rag-section" id="playground" aria-label="Interactive RAG playground">
         {config ? (
           <div className={`app-shell ${workspaceOpen ? 'is-active' : ''}`}>
             <main
+              ref={cardRef}
+              onClick={(event) => {
+                if (workspaceOpen || (event.target as Element).closest('button, a, textarea, summary, select'))
+                  return
+                openWorkspace()
+                inputRef.current?.focus({ preventScroll: true })
+              }}
+              onKeyDown={(event) => {
+                if (event.key !== 'Escape' || !workspaceOpen) return
+                if (event.currentTarget.querySelector('details[open], .select-menu')) return
+                if (evidenceOpen) setSourceAnswerId(null)
+                else minimize()
+              }}
               className={`portfolio-card ${workspaceOpen ? 'is-active' : ''} ${evidenceOpen ? 'evidence-open' : ''}`}
             >
               <section
@@ -1013,21 +1096,23 @@ function App() {
                     <h2 id="page-title-chat">
                       <span aria-hidden="true">✳</span> Portfolio AI
                     </h2>
-                    <ModelControls
-                      compact
-                      config={config}
-                      embedderId={embedderId}
-                      modelId={modelId}
-                      topK={topK}
-                      historyAware={historyAware}
-                      disabled={isStreaming}
-                      onEmbedderChange={chooseEmbedder}
-                      onModelChange={chooseModel}
-                      onTopKChange={chooseTopK}
-                      onHistoryAwareChange={chooseHistoryAware}
-                    />
+                    {workspaceOpen && (
+                      <ModelControls
+                        compact
+                        config={config}
+                        embedderId={embedderId}
+                        modelId={modelId}
+                        topK={topK}
+                        historyAware={historyAware}
+                        disabled={isStreaming}
+                        onEmbedderChange={chooseEmbedder}
+                        onModelChange={chooseModel}
+                        onTopKChange={chooseTopK}
+                        onHistoryAwareChange={chooseHistoryAware}
+                      />
+                    )}
                     <div className="chat-tools">
-                      {railChunks.length > 0 && (
+                      {workspaceOpen && railChunks.length > 0 && (
                         <button
                           type="button"
                           className="show-sources"
@@ -1049,20 +1134,57 @@ function App() {
                         </svg>
                         <span>Clear chat</span>
                       </button>
+                      <button
+                        type="button"
+                        className="chat-resize"
+                        aria-expanded={workspaceOpen}
+                        aria-label={workspaceOpen ? 'Minimize chat' : 'Expand chat'}
+                        title={workspaceOpen ? 'Minimize chat' : 'Expand chat'}
+                        onClick={() => {
+                          if (workspaceOpen) minimize()
+                          else {
+                            openWorkspace()
+                            inputRef.current?.focus({ preventScroll: true })
+                          }
+                        }}
+                      >
+                        <svg
+                          viewBox="0 0 20 20"
+                          fill="none"
+                          stroke="currentColor"
+                          strokeWidth="1.5"
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                          aria-hidden="true"
+                        >
+                          <path
+                            d={
+                              workspaceOpen
+                                ? 'M17 3l-6 6m0-5v5h5M3 17l6-6m0 5v-5H4'
+                                : 'M11 9l6-6m-5 0h5v5M9 11l-6 6m5 0H3v-5'
+                            }
+                          />
+                        </svg>
+                        {!workspaceOpen && <span>Expand</span>}
+                      </button>
                     </div>
                   </header>
                 </div>
-                <div className="chat-scroll" ref={chatScrollRef}>
+                <div
+                  className="chat-scroll"
+                  ref={chatScrollRef}
+                  onScroll={({ currentTarget: chat }) => {
+                    followAnswer.current = chat.scrollHeight - chat.scrollTop - chat.clientHeight < 48
+                  }}
+                >
                   {hasConversation ? (
-                    <ChatTranscript
-                      messages={messages}
-                      onShowSources={(id) => transitionInterface(() => setSourceAnswerId(id))}
-                    />
+                    <ChatTranscript messages={messages} onShowSources={showSources} />
                   ) : (
                     <ChatWelcome
                       onChoose={(prompt) => {
                         setQuestion(prompt)
-                        inputRef.current?.focus()
+                        openWorkspace()
+                        inputRef.current?.focus({ preventScroll: true })
                       }}
                     />
                   )}
