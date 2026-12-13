@@ -33,7 +33,7 @@ export function useChatSize() {
     }
 
     if (expanded && (to.top < 0 || to.bottom > window.innerHeight)) {
-      card.closest('#playground')?.scrollIntoView({ block: 'start', behavior: reduced ? 'instant' : 'smooth' })
+      card.closest('#playground')?.scrollIntoView({ block: 'start', behavior: 'auto' })
     }
     return () => motion?.cancel()
   }, [expanded])

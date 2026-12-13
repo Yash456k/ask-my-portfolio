@@ -53,7 +53,10 @@ type ViewTransitionDocument = Document & {
 
 function transitionInterface(update: () => void) {
   const transitionDocument = document as ViewTransitionDocument
-  if (!transitionDocument.startViewTransition || window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+  if (
+    !transitionDocument.startViewTransition ||
+    window.matchMedia('(prefers-reduced-motion: reduce), (max-width: 850px), (pointer: coarse)').matches
+  ) {
     update()
     return
   }
@@ -722,20 +725,6 @@ function App() {
       window.history.pushState({}, '', `${destination.pathname}${destination.search}${destination.hash}`)
       setRoute(nextRoute)
     })
-
-    window.setTimeout(() => {
-      if (nextRoute !== 'home') {
-        document.querySelector<HTMLElement>('.route-page-shell')?.scrollTo({ top: 0, behavior: 'auto' })
-        return
-      }
-      const portfolio = document.querySelector<HTMLElement>('.portfolio-site')
-      const target = destination.hash ? document.getElementById(destination.hash.slice(1)) : null
-      if (portfolio && target) {
-        portfolio.scrollTo({ top: target.offsetTop, behavior: 'smooth' })
-      } else {
-        portfolio?.scrollTo({ top: 0, behavior: 'auto' })
-      }
-    }, 60)
   }, [])
 
   useEffect(() => {
@@ -751,14 +740,16 @@ function App() {
         : route === 'about'
           ? 'About · Yash Khambhatta'
           : 'Yash Khambhatta · Portfolio'
+  }, [route])
 
-    if (route !== 'home' || !window.location.hash) return
-    const timer = window.setTimeout(() => {
-      const portfolio = document.querySelector<HTMLElement>('.portfolio-site')
-      const target = document.getElementById(window.location.hash.slice(1))
-      if (portfolio && target) portfolio.scrollTop = target.offsetTop
-    }, 0)
-    return () => window.clearTimeout(timer)
+  // Position a newly mounted route before paint. Same-page links use native anchors.
+  useLayoutEffect(() => {
+    if (route !== 'home') {
+      document.querySelector<HTMLElement>('.route-page-shell')?.scrollTo({ top: 0, behavior: 'instant' })
+      return
+    }
+    const hash = window.location.hash.slice(1)
+    if (hash) document.getElementById(hash)?.scrollIntoView({ block: 'start', behavior: 'instant' })
   }, [route])
 
   useEffect(() => {

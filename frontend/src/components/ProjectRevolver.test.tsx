@@ -68,6 +68,41 @@ afterEach(() => {
 })
 
 describe('project touch dragging', () => {
+  function touch(target: Element, type: string, y: number, fingers = 1) {
+    const point = { identifier: 5, clientX: 120, clientY: y }
+    const event = new Event(type, { bubbles: true })
+    Object.assign(event, {
+      touches: type === 'touchend' ? [] : Array(fingers).fill(point),
+      changedTouches: [point],
+    })
+    act(() => { target.dispatchEvent(event) })
+  }
+
+  it.each([-300, -36, 36, 300])('moves exactly one project per %ipx finger swipe even if pointer events stop', (delta) => {
+    const title = selectedTitle()
+    pointer(title, 'pointerdown', 120, 400)
+    touch(title, 'touchstart', 400)
+    pointer(title, 'pointercancel', 120, 400)
+    touch(title, 'touchmove', 400 + delta)
+    touch(title, 'touchend', 400 + delta)
+    act(() => { title.dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 1 })) })
+    expect(selectedTitle().textContent).toBe(delta < 0 ? 'Third' : 'First')
+  })
+
+  it('cancels a touch or pinch cleanly and accepts the next swipe', () => {
+    for (const type of ['touchcancel', 'touchstart']) {
+      touch(aperture, 'touchstart', 200)
+      touch(aperture, 'touchmove', 110)
+      touch(aperture, type, 110, 2)
+      touch(aperture, 'touchend', 110)
+      expect(selectedTitle().textContent).toBe('Second')
+    }
+    touch(aperture, 'touchstart', 200)
+    touch(aperture, 'touchmove', 110)
+    touch(aperture, 'touchend', 110)
+    expect(selectedTitle().textContent).toBe('Third')
+  })
+
   it.each([[-70, 'Third'], [70, 'First']] as const)('continues after child capture transfers during a %ipx drag', (distance, expected) => {
     swipe(distance)
     expect(selectedTitle().textContent).toBe(expected)

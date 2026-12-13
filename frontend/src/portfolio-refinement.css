@@ -50,7 +50,7 @@
 .career-navigation i { color: rgb(var(--theme-muted-rgb, 147 153 137)); font-style: normal; margin-left: 5px; }
 .smooth-reel-stage { min-width: 0; }
 .smooth-reel { --reel-spacing: 110px; display: grid; grid-template-columns: minmax(0,1fr); align-items: center; min-width: 0; outline-offset: 8px; }
-.reel-aperture { height: 378px; position: relative; overflow: hidden; touch-action: pan-x pinch-zoom; cursor: grab; user-select: none; mask-image: linear-gradient(transparent,#000 12%,#000 88%,transparent); }
+.reel-aperture { height: 378px; position: relative; overflow: hidden; touch-action: pinch-zoom; cursor: grab; -webkit-user-select: none; user-select: none; mask-image: linear-gradient(transparent,#000 12%,#000 88%,transparent); }
 .reel-aperture:active { cursor: grabbing; }
 .reel-item { position: absolute; top: 50%; left: 0; width: 100%; display: grid; grid-template-columns: 27px minmax(0,1fr); align-items: center; gap: 14px; padding: 16px 4px; border: 0; background: transparent; text-align: left; transform-origin: center center; cursor: inherit; will-change: transform,opacity; }
 .reel-item[aria-hidden='true'] { pointer-events: none; }
@@ -166,10 +166,9 @@
   .reel-footer { margin-top: 8px; }
 }
 
-/* Settle near a section boundary while keeping long sections freely scrollable. */
-.portfolio-site { scroll-snap-type: y proximity; }
-@media (prefers-reduced-motion: reduce) {
-  .portfolio-site { scroll-snap-type: none; }
+/* Let phones follow the finger and land immediately on fragment links. */
+@media (min-width: 851px) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .portfolio-site { scroll-snap-type: y proximity; scroll-behavior: smooth; }
 }
 
 /* Project details belong to the page flow, never a nested scroll box. */

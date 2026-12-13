@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import type { CSSProperties, KeyboardEvent, PointerEvent } from 'react'
+import type { CSSProperties, KeyboardEvent, PointerEvent, TouchEvent } from 'react'
 import { springStep, wrapIndex } from '../lib/revolver'
 import type { ProjectItem } from './projectTypes'
 
@@ -23,7 +23,16 @@ export function ProjectRevolver({ projects, activeIndex, onChange, onOpen, onPos
   const physical = useRef({ position: activeIndex, velocity: 0, target: activeIndex })
   const frame = useRef<number | null>(null)
   const root = useRef<HTMLDivElement>(null)
-  const gesture = useRef<{ pointerId: number; startX: number; startY: number; origin: number; target: number; spacing: number; dragged: boolean } | null>(null)
+  const gesture = useRef<{
+    pointerId: number | null
+    finger: boolean
+    startX: number
+    startY: number
+    origin: number
+    target: number
+    spacing: number
+    dragged: boolean
+  } | null>(null)
   const suppressClick = useRef(false)
   // The scroll hint beside the wheel retires the first time the wheel is moved.
   const [moved, setMoved] = useState(false)
@@ -144,42 +153,70 @@ export function ProjectRevolver({ projects, activeIndex, onChange, onOpen, onPos
     event.preventDefault()
     rotate(event.key === 'ArrowDown' ? 1 : -1)
   }
-  const pointerDown = (event: PointerEvent<HTMLDivElement>) => {
-    if (event.button !== 0 || !event.isPrimary || gesture.current) return
+  const startDrag = (element: HTMLElement, point: { clientX: number; clientY: number }, pointerId: number | null, finger: boolean) => {
     suppressClick.current = false
-    const spacing = Number.parseFloat(getComputedStyle(event.currentTarget).getPropertyValue('--reel-spacing')) || 104
-    gesture.current = { pointerId: event.pointerId, startX: event.clientX, startY: event.clientY, origin: physical.current.position, target: physical.current.target, spacing, dragged: false }
+    const spacing = Number.parseFloat(getComputedStyle(element).getPropertyValue('--reel-spacing')) || 104
+    gesture.current = {
+      pointerId, finger, startX: point.clientX, startY: point.clientY,
+      origin: physical.current.position, target: physical.current.target, spacing, dragged: false,
+    }
   }
-  const pointerMove = (event: PointerEvent<HTMLDivElement>) => {
+
+  const moveDrag = (point: { clientX: number; clientY: number }, pointerId: number | null) => {
     const drag = gesture.current
-    if (!drag || drag.pointerId !== event.pointerId) return
-    const delta = event.clientY - drag.startY
+    if (!drag || drag.pointerId !== pointerId) return
+    const delta = point.clientY - drag.startY
     if (!drag.dragged) {
-      const sideways = event.clientX - drag.startX
+      const sideways = point.clientX - drag.startX
       if (Math.abs(sideways) > Math.abs(delta) && Math.abs(sideways) > 8) { gesture.current = null; return }
       if (Math.abs(delta) < 8) return
       drag.dragged = true
       suppressClick.current = true
-      event.currentTarget.setPointerCapture(event.pointerId)
+      if (frame.current !== null) cancelAnimationFrame(frame.current)
+      frame.current = null
     }
-    if (frame.current !== null) cancelAnimationFrame(frame.current)
-    frame.current = null
-    physical.current.position = drag.origin - delta / drag.spacing
+    // A long flick must not wrap through every project and land on the same one.
+    const travel = -delta / drag.spacing
+    physical.current.position = drag.origin + (drag.finger ? Math.max(-1, Math.min(1, travel)) : travel)
     physical.current.velocity = 0
     setPosition(physical.current.position)
     onPositionChange(physical.current.position)
   }
-  const pointerEnd = (event: PointerEvent<HTMLDivElement>, cancelled = false) => {
+
+  const endDrag = (pointerId: number | null, y?: number) => {
+    const drag = gesture.current
+    if (!drag || drag.pointerId !== pointerId) return
+    gesture.current = null
+    if (!drag.dragged) return
+    const delta = y === undefined ? 0 : y - drag.startY
+    const steps = drag.finger ? 1 : Math.max(1, Math.round(Math.abs(delta) / drag.spacing))
+    select(Math.abs(delta) < 20 ? drag.target : drag.target - Math.sign(delta) * steps)
+  }
+
+  // Touch events stay with the original contact even if the browser cancels its
+  // pointer stream. Take over from pointerdown before the first movement.
+  const touchStart = (event: TouchEvent<HTMLDivElement>) => {
+    if (event.touches.length !== 1) {
+      endDrag(null)
+      return
+    }
+    startDrag(event.currentTarget, event.touches[0], null, true)
+  }
+  const pointerDown = (event: PointerEvent<HTMLDivElement>) => {
+    if (event.button !== 0 || !event.isPrimary || gesture.current) return
+    startDrag(event.currentTarget, event, event.pointerId, event.pointerType === 'touch')
+  }
+  const pointerMove = (event: PointerEvent<HTMLDivElement>) => {
     const drag = gesture.current
     if (!drag || drag.pointerId !== event.pointerId) return
-    gesture.current = null
+    const wasDragging = drag.dragged
+    moveDrag(event, event.pointerId)
+    if (!wasDragging && drag.dragged) event.currentTarget.setPointerCapture(event.pointerId)
+  }
+  const pointerEnd = (event: PointerEvent<HTMLDivElement>, cancelled = false) => {
+    if (gesture.current?.pointerId !== event.pointerId) return
+    endDrag(event.pointerId, cancelled ? undefined : event.clientY)
     if (event.currentTarget.hasPointerCapture(event.pointerId)) event.currentTarget.releasePointerCapture(event.pointerId)
-    if (!drag.dragged) return
-    if (cancelled) { select(drag.target); return }
-    const delta = event.clientY - drag.startY
-    // A short intentional swipe advances a project; longer pulls retain their travel.
-    const steps = Math.abs(delta) < 20 ? 0 : Math.max(1, Math.round(Math.abs(delta) / drag.spacing))
-    select(drag.target - Math.sign(delta) * steps)
   }
   const lostPointerCapture = (event: PointerEvent<HTMLDivElement>) => {
     // Touch starts with implicit capture on a child. Its capture-loss event bubbles
@@ -204,7 +241,18 @@ export function ProjectRevolver({ projects, activeIndex, onChange, onOpen, onPos
           <path className="is-inner" d="M9 22 L14 17 L19 22 M9 42 L14 47 L19 42" />
           <path className="is-outer" d="M9 13 L14 8 L19 13 M9 51 L14 56 L19 51" />
         </svg>
-        <div className="reel-aperture" onPointerDown={pointerDown} onPointerMove={pointerMove} onPointerUp={(event) => pointerEnd(event)} onPointerCancel={(event) => pointerEnd(event, true)} onLostPointerCapture={lostPointerCapture}>
+        <div
+          className="reel-aperture"
+          onTouchStart={touchStart}
+          onTouchMove={(event) => { if (event.touches.length === 1) moveDrag(event.touches[0], null) }}
+          onTouchEnd={(event) => endDrag(null, event.changedTouches[0]?.clientY)}
+          onTouchCancel={() => endDrag(null)}
+          onPointerDown={pointerDown}
+          onPointerMove={pointerMove}
+          onPointerUp={(event) => pointerEnd(event)}
+          onPointerCancel={(event) => pointerEnd(event, true)}
+          onLostPointerCapture={lostPointerCapture}
+        >
           <div className="reel-seat" aria-hidden="true" />
           {[-2, -1, 0, 1, 2].map((slot) => {
             const absolute = center + slot
