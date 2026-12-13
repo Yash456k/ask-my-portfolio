@@ -3,19 +3,21 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { readTheme, saveTheme, THEME_STORAGE_KEY } from './themes'
 
 beforeEach(() => {
-  localStorage.clear()
+  // Node 26 can shadow jsdom's localStorage when no storage file is configured.
+  if (!window.localStorage) vi.stubGlobal('localStorage', window.sessionStorage)
+  window.localStorage.clear()
   delete document.documentElement.dataset.theme
   document.head.innerHTML = '<meta name="theme-color" content="#f5e8dc">'
 })
-afterEach(() => { vi.restoreAllMocks() })
+afterEach(() => { vi.restoreAllMocks(); vi.unstubAllGlobals() })
 
 describe('saved portfolio themes', () => {
-  it('keeps the original Warm palette for a new visitor', () => {
-    expect(readTheme()).toBe('warm')
+  it('uses pure black for a new visitor', () => {
+    expect(readTheme()).toBe('black')
   })
   it('ignores stale or invalid stored presets', () => {
-    localStorage.setItem(THEME_STORAGE_KEY, 'removed-preset')
-    expect(readTheme()).toBe('warm')
+    window.localStorage.setItem(THEME_STORAGE_KEY, 'removed-preset')
+    expect(readTheme()).toBe('black')
   })
   it('restores the selected preset for the next visit', () => {
     expect(saveTheme('forest')).toBe(true)
@@ -30,11 +32,11 @@ describe('saved portfolio themes', () => {
     expect(document.documentElement.dataset.theme).toBe('warm')
   })
   it('renders the default when storage access is blocked', () => {
-    vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => { throw new DOMException('Blocked', 'SecurityError') })
-    expect(readTheme()).toBe('warm')
+    vi.spyOn(Object.getPrototypeOf(window.localStorage), 'getItem').mockImplementation(() => { throw new DOMException('Blocked', 'SecurityError') })
+    expect(readTheme()).toBe('black')
   })
   it('still applies a choice when it cannot be saved', () => {
-    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => { throw new DOMException('Full', 'QuotaExceededError') })
+    vi.spyOn(Object.getPrototypeOf(window.localStorage), 'setItem').mockImplementation(() => { throw new DOMException('Full', 'QuotaExceededError') })
     expect(saveTheme('midnight')).toBe(false)
     expect(document.documentElement.dataset.theme).toBe('midnight')
   })

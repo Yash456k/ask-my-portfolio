@@ -1,5 +1,7 @@
 export const THEME_STORAGE_KEY = 'portfolio:theme:v1'
+export const DEFAULT_THEME = 'black'
 export const THEMES = [
+  { id: 'black', name: 'Pure black', description: 'Copper contours on black.', color: '#000000' },
   { id: 'warm', name: 'Warm', description: 'The original. Paper and terracotta.', color: '#f5e8dc' },
   { id: 'midnight', name: 'Midnight', description: 'Warm embers after dark.', color: '#191613' },
   { id: 'forest', name: 'Forest', description: 'Soft sage and deep evergreens.', color: '#e7eee1' },
@@ -12,10 +14,10 @@ export function isTheme(value: unknown): value is ThemeId {
 
 export function readTheme(): ThemeId {
   try {
-    const saved = localStorage.getItem(THEME_STORAGE_KEY)
-    return isTheme(saved) ? saved : 'warm'
+    const saved = window.localStorage.getItem(THEME_STORAGE_KEY)
+    return isTheme(saved) ? saved : DEFAULT_THEME
   } catch {
-    return 'warm'
+    return DEFAULT_THEME
   }
 }
 
@@ -27,7 +29,7 @@ export function applyTheme(theme: ThemeId) {
 export function saveTheme(theme: ThemeId): boolean {
   applyTheme(theme)
   try {
-    localStorage.setItem(THEME_STORAGE_KEY, theme)
+    window.localStorage.setItem(THEME_STORAGE_KEY, theme)
     return true
   } catch {
     return false

@@ -31,7 +31,7 @@ export function WorkSection({ onNavigate }: WorkSectionProps) {
   const panel = useRef<HTMLElement>(null)
   const interacted = useRef(false)
   const titleOrigin = useRef<{ x: number; y: number; fontSize: number } | null>(null)
-  const returnTitle = useRef({ transform: 'none', color: '#282b24' })
+  const returnTitle = useRef({ transform: 'none', color: 'var(--ink)' })
   const titleMotion = useRef<Animation | null>(null)
   const returnDuration = useRef(titleDuration)
   const selectedProject = projectItems[activeProjectIndex] ?? projectItems[0]
@@ -90,8 +90,8 @@ export function WorkSection({ onNavigate }: WorkSectionProps) {
     const x = origin.x - (bounds.left - panelBounds.left)
     const y = origin.y - (bounds.top - panelBounds.top)
     const scale = origin.fontSize / Number.parseFloat(getComputedStyle(heading).fontSize)
-    const slotFrame = { transform: `translate(${x}px, ${y}px) scale(${scale})`, color: '#293d24' }
-    const detailFrame = { transform: 'translate(0, 0) scale(1)', color: '#282b24' }
+    const slotFrame = { transform: `translate(${x}px, ${y}px) scale(${scale})`, color: 'var(--ink)' }
+    const detailFrame = { transform: 'translate(0, 0) scale(1)', color: 'var(--ink)' }
     const motion = heading.animate(returning ? [returnTitle.current, slotFrame] : [slotFrame, detailFrame], {
       duration: returning ? returnDuration.current : titleDuration,
       delay: returning ? 0 : sweepDuration,

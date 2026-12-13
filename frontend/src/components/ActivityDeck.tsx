@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import type { KeyboardEvent } from 'react'
+import { ActivityLandscape } from './ActivityLandscape'
 import { getActivity } from '../api'
 import { readCachedActivity } from '../activity'
 import type { ActivitySnapshot } from '../activity'
@@ -151,7 +152,7 @@ type ActivityCardProps = {
   kind: ActivityKind
   position: CardPosition
   range: ActivityRange
-  onSwapComplete: () => void
+  onSwapComplete?: () => void
 }
 
 type HoveredDay = {
@@ -237,7 +238,7 @@ function ActivityCard({ activity, kind, position, range, onSwapComplete }: Activ
           <span className="activity-card-mark">{isCodex ? <CodexMark /> : <GitHubMark />}</span>
           <div>
             <p>{isCodex ? 'Agent tokens' : 'GitHub activity'}</p>
-            <span>{isCodex ? 'Codex + Claude Code · ' : ''}{range === 'quarter' ? 'Last 3 months' : 'Last 12 months'}</span>
+            <span>{isCodex ? (activity.claude ? 'Codex + Claude Code · ' : 'Codex · ') : ''}{range === 'quarter' ? 'Last 3 months' : 'Last 12 months'}</span>
           </div>
         </div>
         <span className="activity-live"><i /> Updated daily</span>
@@ -309,13 +310,55 @@ function ActivityCard({ activity, kind, position, range, onSwapComplete }: Activ
 
       <footer className="activity-card-footer">
         <span><strong>{summary.activeDays}</strong> active days</span>
-        <span>{isCodex ? 'Refreshed daily from Codex and Claude Code' : 'Refreshed daily from official activity'}</span>
+        <span>{isCodex ? (activity.claude ? 'Updated from Codex and Claude Code' : 'Updated from Codex') : 'Updated from GitHub'}</span>
       </footer>
     </article>
   )
 }
 
-export function ActivityDeck() {
+function LandscapeDeck({ activity, stale }: { activity: ActivitySnapshot; stale: boolean }) {
+  const [kind, setKind] = useState<ActivityKind>('codex')
+  const [range, setRange] = useState<ActivityRange>('year')
+  const [grid, setGrid] = useState(false)
+  const days = useMemo(() => buildCalendar(activity, kind, range).flat().filter(day => !day.isFuture), [activity, kind, range])
+  const active = days.filter(day => day.count > 0)
+  const total = active.reduce((sum, day) => sum + day.count, 0)
+  const tokens = kind === 'codex'
+  const source = activity.claude ? 'Codex + Claude Code' : 'Codex'
+  const label = grid ? 'Show landscape' : 'Show heatmap'
+  return (
+    <>
+      <aside className="ridge-controls" aria-label="Coding activity">
+        <div className="ridge-toolbar">
+          <div className="ridge-tabs" role="group" aria-label="Activity source">
+            <span className={tokens ? '' : 'shift'} aria-hidden="true" />
+            <button type="button" aria-pressed={tokens} onClick={() => setKind('codex')}>Agent tokens</button>
+            <button type="button" aria-pressed={!tokens} onClick={() => setKind('github')}>GitHub</button>
+          </div>
+          <div className="ridge-period" role="group" aria-label="Activity period">
+            <button type="button" aria-pressed={range === 'quarter'} onClick={() => setRange('quarter')}>3M</button>
+            <button type="button" aria-pressed={range === 'year'} onClick={() => setRange('year')}>1Y</button>
+          </div>
+          <button type="button" className="ridge-view" title={label} aria-label={label} onClick={() => setGrid(!grid)}>
+            <svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+              {grid ? <path d="M1 16 7 6l3 5 3-7 6 12Z" stroke="currentColor" fill="none" /> :
+                Array.from({length: 9}, (_, i) => <rect key={i} x={2 + i%3 * 6} y={2 + Math.floor(i/3) * 6} width="4" height="4" rx=".8" />)}
+            </svg>
+          </button>
+        </div>
+        <div className="ridge-tally" aria-live="polite">
+          <strong>{total.toLocaleString('en')}</strong>
+          <span>{active.length} active days <i>·</i> {tokens ? source : 'contributions'}{stale && ' · saved data'}</span>
+        </div>
+      </aside>
+      {grid ? <div className="ridge-grid">
+        <ActivityCard key={kind + range} activity={activity} kind={kind} range={range} position="active" />
+      </div> : <ActivityLandscape key={kind + range + activity.period.end} days={days} tokens={tokens} />}
+    </>
+  )
+}
+
+export function ActivityDeck({ landscape = false }: { landscape?: boolean }) {
   const [activity, setActivity] = useState<ActivitySnapshot | null>(() => readCachedActivity())
   const [refreshFailed, setRefreshFailed] = useState(false)
   const [active, setActive] = useState<ActivityKind>('codex')
@@ -359,6 +402,11 @@ export function ActivityDeck() {
   const positionFor = (kind: ActivityKind): CardPosition => {
     if (swap) return kind === swap.from ? 'swapping-out' : 'swapping-in'
     return kind === active ? 'active' : 'behind'
+  }
+
+  if (landscape) {
+    return activity ? <LandscapeDeck activity={activity} stale={refreshFailed} /> :
+      <p className="ridge-controls" role="status">{refreshFailed ? 'Activity is temporarily unavailable.' : 'Loading activity…'}</p>
   }
 
   if (!activity) {
