@@ -1,0 +1,134 @@
+.project-demo {
+  width: 100%;
+  max-width: 620px;
+  height: auto;
+  max-height: 100%;
+  fill: var(--ink);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  font:
+    500 16px 'DM Sans',
+    sans-serif;
+}
+.project-demo .muted {
+  fill: var(--red-dark);
+  font: 15px var(--mono);
+}
+.project-demo .display {
+  font:
+    26px 'Newsreader',
+    serif;
+}
+.project-demo .signal {
+  stroke-dashoffset: -40;
+}
+.project-demo .ball {
+  transform: translate(120px, 31px);
+}
+.project-demo .breathe {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .project-demo .signal {
+    animation: send-note 2.8s ease-in-out infinite;
+  }
+  .project-demo .spin {
+    animation: orbit-note 25s linear infinite;
+  }
+  .project-demo .breathe {
+    animation: confirm-note 2.8s ease-in-out infinite;
+  }
+  .project-demo .hover-bee {
+    animation: hover-bee 2.6s ease-in-out infinite alternate;
+  }
+  .project-demo .wings {
+    animation: flutter 0.2s ease-in-out infinite alternate;
+    transform-origin: 0 -10px;
+  }
+  .project-demo .ball {
+    animation: rally 3.2s ease-in-out infinite;
+  }
+}
+@keyframes send-note {
+  from {
+    stroke-dashoffset: 10;
+  }
+  to {
+    stroke-dashoffset: -90;
+  }
+}
+@keyframes orbit-note {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes confirm-note {
+  55% {
+    transform: scale(1.09);
+    filter: drop-shadow(0 0 6px #ff845e80);
+  }
+}
+@keyframes hover-bee {
+  from {
+    transform: translate(-5px, 4px);
+  }
+  to {
+    transform: translate(6px, -5px);
+  }
+}
+@keyframes flutter {
+  to {
+    transform: scaleY(0.5);
+  }
+}
+@keyframes rally {
+  0%,
+  100% {
+    transform: translate(34px, 61px);
+  }
+  25% {
+    transform: translate(86px, 14px);
+  }
+  50% {
+    transform: translate(134px, 39px);
+  }
+  75% {
+    transform: translate(86px, 17px);
+  }
+}
+@media (min-width: 851px) {
+  .tactile-work .project-view-stack {
+    --demo-h: clamp(108px, 10.5vw, 150px);
+  }
+  .tactile-work .project-demo-dock {
+    padding-block: 6px;
+  }
+}
+@media (max-width: 850px) {
+  .tactile-work .project-demo-dock {
+    display: none;
+  }
+  .tactile-work .project-selector-view {
+    height: auto;
+    min-height: max(660px, calc(100svh - 2 * var(--mobile-work-padding)));
+  }
+  .tactile-work .reel-demo {
+    display: none;
+  }
+  .tactile-work .reel-footer {
+    min-height: 60px;
+  }
+  .tactile-work .project-view-stack:not(.is-detail-open) .project-demo-dock {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    position: absolute;
+    inset: auto 0 69px;
+    height: clamp(68px, 21vw, 130px);
+    pointer-events: none;
+  }
+  .tactile-work .reel-footer {
+    margin-top: calc(clamp(68px, 21vw, 130px) + 18px);
+  }
+}

@@ -1,134 +1,182 @@
-import { useEffect, useId, useState } from 'react'
-import type { CSSProperties, ReactNode } from 'react'
+import { useId } from 'react'
 
-// A small outline drawing of what each project does. It plays once, holds, fades,
-// and starts over; picking another project starts its drawing from the beginning.
-const CYCLE_MS = 6500
-
-const at = (seconds: number) => ({ '--d': `${seconds}s` }) as CSSProperties
+// The base illustration stays visible while small highlights travel along its paths.
+function Signal({ d }: { d: string }) {
+  return (
+    <g fill="none">
+      <path d={d} stroke="#8c472d" strokeDasharray="2 5" />
+      <path className="signal" d={d} pathLength="100" stroke="#ffaf78" strokeWidth="2" strokeDasharray="9 91" />
+    </g>
+  )
+}
 
 function AskDemo() {
   return (
     <>
-      <rect className="d-draw" pathLength={1} style={at(0)} x="372" y="6" width="150" height="26" rx="13" />
-      <text className="d-fade demo-text" style={at(0.35)} x="447" y="23" textAnchor="middle">Who is Yash?</text>
-      <circle className="d-draw" pathLength={1} style={at(0.9)} cx="46" cy="52" r="9" />
-      <path className="d-draw" pathLength={1} style={at(1.05)} d="M46 47 L47.5 50.5 L51 52 L47.5 53.5 L46 57 L44.5 53.5 L41 52 L44.5 50.5 Z" />
-      <rect className="d-draw" pathLength={1} style={at(1)} x="66" y="40" width="290" height="54" rx="12" />
-      <path className="d-draw demo-soft" pathLength={1} style={at(1.4)} d="M84 56 H330" />
-      <path className="d-draw demo-soft" pathLength={1} style={at(1.95)} d="M84 67 H306" />
-      <path className="d-draw demo-soft" pathLength={1} style={at(2.5)} d="M84 78 H240" />
-      <path className="d-draw demo-faint" pathLength={1} style={at(3)} d="M356 60 C366 60 366 52 378 52" />
-      <path className="d-draw demo-faint" pathLength={1} style={at(3.15)} d="M356 72 C366 72 366 80 378 80" />
-      <g className="d-pop" style={at(3.2)}>
-        <rect x="378" y="43" width="112" height="18" rx="9" />
-        <text className="demo-text demo-small" x="434" y="55.5" textAnchor="middle">About Yash · 0.97</text>
+      <Signal d="M92 25 C136 25 120 58 165 58 M100 58H165 M92 89 C136 89 120 58 165 58" />
+      <Signal d="M218 58H281" />
+      {[0, 1, 2].map((i) => (
+        <g key={i} transform={`translate(${12 + i * 18} ${24 - i * 3}) rotate(${(i - 1) * 11} 28 34)`}>
+          <path
+            d="M0 5Q0 0 5 0H43L56 13V65Q56 70 51 70H5Q0 70 0 65Z"
+            fill={i === 2 ? '#351d13' : '#100e0d'}
+            stroke={i === 2 ? '#ffa579' : '#884d32'}
+          />
+          <path d="M43 0V13H56M10 30H45M10 39H39M10 48H44M10 57H28" stroke="#d8875b" fill="none" />
+          <circle cx="14" cy="15" r="5" fill="#ff8956" />
+        </g>
+      ))}
+      <g transform="translate(192 58)">
+        <circle r="33" fill="#1e0e07" stroke="#974a26" strokeDasharray="1 5" className="spin" />
+        <circle r="25" fill="#37190e" stroke="#ff845e" />
+        <g className="breathe">
+          {Array.from({ length: 8 }, (_, i) => (
+            <path key={i} d="M0 -16V16" stroke="#ff9867" strokeWidth="2.5" transform={`rotate(${i * 22.5})`} />
+          ))}
+        </g>
       </g>
-      <g className="d-pop" style={at(3.4)}>
-        <rect x="378" y="71" width="98" height="18" rx="9" />
-        <text className="demo-text demo-small" x="427" y="83.5" textAnchor="middle">Projects · 0.64</text>
+      <rect x="345" y="5" width="147" height="32" rx="16" fill="#2b1a13" stroke="#72432e" />
+      <text x="418" y="26" textAnchor="middle">
+        Who is Yash?
+      </text>
+      <path
+        d="M283 44H475Q491 44 491 60V87Q491 103 475 103H279Q263 103 263 87V73L252 60H263Q263 44 283 44Z"
+        fill="#151311"
+        stroke="#704632"
+      />
+      <text x="279" y="69">
+        A full-stack engineer
+      </text>
+      <text x="279" y="90">
+        based in Ahmedabad.
+      </text>
+      <g transform="translate(463 75)" className="citation">
+        <circle r="13" fill="#482514" />
+        <path
+          d="M-7 -5Q-4 -6 0 -4Q4 -6 7 -5V5Q4 4 0 6Q-4 4 -7 5ZM0 -4V6"
+          fill="none"
+          stroke="#ffae83"
+          strokeWidth="1.5"
+        />
       </g>
     </>
   )
 }
 
-const SLOT_X = [118, 172, 226, 280, 334, 388, 442]
-const TARGET = { x: 280, y: 18 }
-const CURSOR = 'M0 0 L0 15 L4 11 L7.5 18 L10 17 L6.5 10 L12 10 Z'
-
-function NskDemo() {
+function CourtDemo() {
   return (
     <>
-      {[18, 52].flatMap((y, row) => SLOT_X.map((x, column) => (
-        <rect key={`${x}-${y}`} className="d-draw demo-soft" pathLength={1} style={at(0.04 * (row * 7 + column))} x={x} y={y} width="46" height="26" rx="6" />
-      )))}
-      <g className="d-pop" style={at(2.15)}>
-        <rect className="demo-strong" x={TARGET.x} y={TARGET.y} width="46" height="26" rx="6" />
-        <path className="demo-strong" d={`M${TARGET.x + 16} ${TARGET.y + 13} l5 5 l9 -10`} />
+      <g transform="translate(9 53) skewY(-17) scale(1 .63)">
+        <rect y="6" width="154" height="84" rx="3" fill="#442113" stroke="#a95730" />
+        <rect width="154" height="84" rx="3" fill="#20140e" stroke="#ef9a6b" />
+        <path d="M51 0H103V84H51Z" fill="#502716" />
+        <path d="M51 0V84M103 0V84M0 42H51M103 42H154" stroke="#e18b60" fill="none" />
+        <path d="M77 0V84L72 82V-2Z" fill="#100703" opacity=".8" />
       </g>
-      <text className="d-fade demo-text demo-small" style={at(2.4)} x={TARGET.x + 23} y="96" textAnchor="middle">500 at once · 1 booking</text>
-      <g className="demo-cursor is-winner" style={{ ...at(0.7), '--fx': '-210px', '--fy': '30px' } as CSSProperties}>
-        <path d={CURSOR} transform={`translate(${TARGET.x + 26} ${TARGET.y + 10})`} />
+      <path d="M86 29V9M86 82V62" stroke="#ffaf87" strokeWidth="3" />
+      <path d="M86 11V65" stroke="#ffe0bd" strokeWidth="1.8" />
+      <g className="ball">
+        <ellipse cy="28" rx="7" ry="3" fill="#070403" opacity=".8" />
+        <circle r="6" fill="#ffb477" stroke="#ffdcaa" />
+        <path d="M-4 -4Q1 0 -4 4M4 -4Q-1 0 4 4" stroke="#ae5228" fill="none" />
       </g>
-      <g className="demo-cursor is-loser" style={{ ...at(0.75), '--fx': '230px', '--fy': '-14px' } as CSSProperties}>
-        <path d={CURSOR} transform={`translate(${TARGET.x + 30} ${TARGET.y + 14})`} />
-      </g>
-      <g className="demo-cursor is-loser" style={{ ...at(0.8), '--fx': '40px', '--fy': '64px' } as CSSProperties}>
-        <path d={CURSOR} transform={`translate(${TARGET.x + 20} ${TARGET.y + 16})`} />
-      </g>
+      {[-1, 0, 1].map((i) => (
+        <g key={i}>
+          <Signal d={`M198 ${57 + 33 * i}C243 ${57 + 33 * i} 232 57 273 57`} />
+          <path
+            transform={`translate(181 ${48 + i * 33}) rotate(-12)`}
+            d="M0 0V19L5 14L10 22L14 20L9 12H17Z"
+            fill={i === 0 ? '#ffc69b' : '#9a583a'}
+          />
+        </g>
+      ))}
+      <rect x="275" y="15" width="215" height="84" rx="11" fill="#17120f" stroke="#85482d" />
+      <path d="M430 16V98" stroke="#875338" strokeDasharray="3 4" />
+      <text x="292" y="44" className="muted">
+        500 attempts
+      </text>
+      <text x="292" y="76" className="display">
+        1 booking
+      </text>
+      <circle cx="460" cy="57" r="18" fill="#ff9364" className="breathe" />
+      <path d="M451 57L457 63L469 50" fill="none" stroke="#1b1009" strokeWidth="3" />
     </>
   )
 }
 
-// HiveNote's dashboard bee (hivenote/ui/app.js), redrawn in outline and centred on its body.
-function Bee({ flip = false }: { flip?: boolean }) {
-  const clip = `bee-${useId().replace(/:/g, '')}`
+function Bee({ x, flip = false }: { x: number; flip?: boolean }) {
   return (
-    <g transform={`scale(${flip ? -0.5 : 0.5} 0.5) translate(-32 -38)`}>
-      <g className="bee-whole">
-        <defs><clipPath id={clip}><ellipse cx="32" cy="38" rx="20" ry="17.5" /></clipPath></defs>
-        <g transform="rotate(-22 25 21)"><ellipse className="bee-wing is-back" cx="25" cy="15" rx="8" ry="12" /></g>
-        <path d="M12.8 37 L6.5 39 L12.8 41.2 Z" />
-        <g clipPath={`url(#${clip})`}><path d="M20.75 18 V60 M28.75 18 V60" /></g>
-        <ellipse cx="32" cy="38" rx="20" ry="17.5" />
-        <g transform="rotate(16 36 21)"><ellipse className="bee-wing" cx="36" cy="14" rx="8.5" ry="12.5" /></g>
-        <path d="M41 24 C42 18.5 44.5 15 47.5 13.5 M37 22.5 C37 17 38 13.5 40 11" />
-        <circle cx="48" cy="13" r="2.2" /><circle cx="40.4" cy="10.5" r="2.2" />
-        <circle className="bee-eye" cx="39.5" cy="35.5" r="2.2" /><circle className="bee-eye" cx="46" cy="35.5" r="2" />
-        <path d="M40.6 40.8 q2.3 2.2 4.6 0" />
+    <g transform={`translate(${x} 49) scale(${flip ? -1 : 1} 1)`}>
+      <g className="hover-bee" stroke="#ffbc78" strokeWidth="1.7">
+        <g className="wings" fill="#3c2c20">
+          <ellipse cx="-8" cy="-19" rx="9" ry="15" transform="rotate(-32 -8 -19)" />
+          <ellipse cx="6" cy="-19" rx="8" ry="14" transform="rotate(25 6 -19)" />
+        </g>
+        <path d="M-19 -3L-30 1L-19 4M10 -12Q11 -20 17 -22M16 -10Q19 -18 25 -17" fill="none" />
+        <ellipse rx="23" ry="16" fill="#ff9a4f" />
+        <path d="M-13 -12Q-20 1 -13 12M-2 -15Q-10 1 -2 15" fill="none" stroke="#32170a" strokeWidth="6" />
+        <g fill="#22150c" stroke="none">
+          <circle cx="9" cy="-3" r="2.3" />
+          <circle cx="18" cy="-3" r="2.3" />
+        </g>
+        <path d="M10 4Q13 8 17 4" fill="none" stroke="#301508" />
       </g>
     </g>
   )
 }
 
-const hex = (x: number, y: number, r = 20.5) => {
-  const w = r * Math.sqrt(3) / 2
-  return `M${x} ${y - r} L${x + w} ${y - r / 2} L${x + w} ${y + r / 2} L${x} ${y + r} L${x - w} ${y + r / 2} L${x - w} ${y - r / 2} Z`
-}
-// Seven cells in two rows; each cell is a note. Every bee works its own corner.
-const CELLS = [[240, 28], [280, 28], [320, 28], [360, 28], [260, 62], [300, 62], [340, 62]] as const
-const NOTE_A = CELLS[0], NOTE_B = CELLS[3], NOTE_C = CELLS[5], NOTE_D = CELLS[6]
-const writing = (x: number, y: number, start: number) => [[-9, 9, -6], [-10, 7, 0], [-7, 6, 6]].map(([a, b, dy], i) => (
-  <path key={i} className="d-draw" pathLength={1} style={at(start + i * 0.3)} d={`M${x + a} ${y + dy} H${x + b}`} />
-))
-
 function HiveDemo() {
   return (
     <>
-      {CELLS.map(([x, y], i) => <path key={`${x}-${y}`} className="d-draw demo-soft" pathLength={1} style={at(0.05 * i)} d={hex(x, y)} />)}
-      {/* Claude writes a note; the cell glows when it is done. */}
-      {writing(NOTE_A[0], NOTE_A[1], 2.0)}
-      <path className="d-pop demo-strong" style={at(3.05)} d={hex(NOTE_A[0], NOTE_A[1])} />
-      {/* Codex watches that note, then picks up the next one. */}
-      <path className="hive-thread demo-faint" style={at(1.7)} d={`M${NOTE_B[0] - 8} ${NOTE_B[1] - 14} Q${(NOTE_A[0] + NOTE_B[0]) / 2} ${NOTE_A[1] - 34} ${NOTE_A[0] + 8} ${NOTE_A[1] - 14}`} />
-      {writing(NOTE_C[0], NOTE_C[1], 3.9)}
-      {/* Hermes reads a note on its way past. */}
-      <path className="hive-read demo-strong" style={at(2.15)} d={hex(NOTE_D[0], NOTE_D[1])} />
-      <g className="hive-bee is-claude" style={at(0.6)}><Bee /><text className="demo-text demo-tiny" x="-13" y="4" textAnchor="end">Claude</text></g>
-      <g className="hive-bee is-codex" style={at(0.6)}><Bee flip /><text className="demo-text demo-tiny" x="13" y="4">Codex</text></g>
-      <g className="hive-bee is-hermes" style={at(0.6)}><Bee flip /><text className="demo-text demo-tiny" x="13" y="4">Hermes</text></g>
+      <Signal d="M90 53C126 -2 159 106 198 52" />
+      <Signal d="M302 52C341 106 374 -2 410 53" />
+      <Bee x={58} />
+      <Bee x={442} flip />
+      <text x="58" y="96" textAnchor="middle">
+        Claude
+      </text>
+      <text x="442" y="96" textAnchor="middle">
+        Codex
+      </text>
+      <g transform="translate(250 56)">
+        {[
+          [0, 0],
+          [-34, 0],
+          [34, 0],
+          [-17, -29],
+          [17, -29],
+          [-17, 29],
+          [17, 29],
+        ].map(([x, y], i) => (
+          <path
+            key={i}
+            transform={`translate(${x} ${y})`}
+            d="M0 -18L15.6 -9V9L0 18L-15.6 9V-9Z"
+            stroke={i ? '#cf6d39' : '#ffd19b'}
+            fill={i ? '#2b160a' : '#ffae65'}
+          />
+        ))}
+        <path d="M-8 -5H8M-8 0H8M-8 5H1" stroke="#461904" strokeWidth="2.5" />
+        <path d="M-40 0L-36 4L-28 -4M28 0L32 4L40 -4" stroke="#ffd19b" strokeWidth="2" fill="none" />
+      </g>
     </>
   )
 }
 
-const DEMOS: Record<string, { title: string, draw: () => ReactNode }> = {
-  'portfolio-rag': { title: 'A question answered with its sources', draw: AskDemo },
-  nsk: { title: 'Three people race for one slot; one booking wins', draw: NskDemo },
-  hivenote: { title: 'Agents in a hive write notes, wait on each other and read what others left', draw: HiveDemo },
+const demos = {
+  'portfolio-rag': { title: 'The portfolio finds a source and answers a question about Yash.', Drawing: AskDemo },
+  nsk: { title: '500 competing requests for one court slot result in one booking.', Drawing: CourtDemo },
+  hivenote: { title: 'Claude and Codex share a note through HiveNote.', Drawing: HiveDemo },
 }
 
 export function ProjectDemo({ projectId }: { projectId: string }) {
-  const [cycle, setCycle] = useState(0)
-  useEffect(() => {
-    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return
-    const timer = window.setInterval(() => setCycle((value) => value + 1), CYCLE_MS)
-    return () => window.clearInterval(timer)
-  }, [projectId])
-  const demo = DEMOS[projectId]
+  const titleId = useId()
+  const demo = demos[projectId as keyof typeof demos]
   if (!demo) return null
   return (
-    <svg key={`${projectId}-${cycle}`} className="project-demo" viewBox="0 0 600 100" role="img" aria-label={demo.title} style={{ '--cycle': `${CYCLE_MS}ms` } as CSSProperties}>
-      {demo.draw()}
+    <svg className="project-demo" viewBox="0 0 500 112" role="img" aria-labelledby={titleId}>
+      <title id={titleId}>{demo.title}</title>
+      <demo.Drawing />
     </svg>
   )
 }

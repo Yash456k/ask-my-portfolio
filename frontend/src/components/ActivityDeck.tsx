@@ -6,7 +6,6 @@ import { readCachedActivity } from '../activity'
 import type { ActivitySnapshot } from '../activity'
 
 type ActivityKind = 'codex' | 'github'
-type CardPosition = 'active' | 'behind' | 'swapping-out' | 'swapping-in'
 type ActivityRange = 'quarter' | 'year'
 
 type AgentSplit = { codex: number; claude: number }
@@ -131,30 +130,6 @@ function monthMarkers(weeks: HeatmapDay[][]): Array<{ week: number; label: strin
   return markers.filter((marker, index) => !markers[index + 1] || markers[index + 1].week - marker.week >= 4)
 }
 
-function CodexMark() {
-  return (
-    <svg viewBox="0 0 24 24" aria-hidden="true">
-      <path d="M12 2.7 14.3 9.7 21.3 12l-7 2.3-2.3 7-2.3-7-7-2.3 7-2.3L12 2.7Z" />
-    </svg>
-  )
-}
-
-function GitHubMark() {
-  return (
-    <svg viewBox="0 0 24 24" aria-hidden="true">
-      <path d="M8 5v11.2M16 7.8v11.1M8 8.1h5.2A2.8 2.8 0 0 0 16 5.3V3m-8 13.2A2.8 2.8 0 1 1 5.2 19 2.8 2.8 0 0 1 8 16.2Zm8 2.7a2.8 2.8 0 1 1-2.8 2.8 2.8 2.8 0 0 1 2.8-2.8Z" />
-    </svg>
-  )
-}
-
-type ActivityCardProps = {
-  activity: ActivitySnapshot
-  kind: ActivityKind
-  position: CardPosition
-  range: ActivityRange
-  onSwapComplete?: () => void
-}
-
 type HoveredDay = {
   day: HeatmapDay
   left: number
@@ -162,27 +137,8 @@ type HoveredDay = {
   alignment: 'start' | 'center' | 'end'
 }
 
-function ActivityCard({ activity, kind, position, range, onSwapComplete }: ActivityCardProps) {
-  const weeks = useMemo(() => buildCalendar(activity, kind, range), [activity, kind, range])
+function ActivityGrid({ weeks, kind, range }: { weeks: HeatmapDay[][]; kind: ActivityKind; range: ActivityRange }) {
   const months = useMemo(() => monthMarkers(weeks), [weeks])
-  const summary = useMemo(() => {
-    const activeDays = weeks.flat().filter((day) => day.count > 0)
-    const total = activeDays.reduce((sum, day) => sum + day.count, 0)
-    const averageDays = kind === 'codex'
-      ? activeDays.filter((day) => day.count > 1_000_000)
-      : activeDays
-    const averageTotal = averageDays.reduce((sum, day) => sum + day.count, 0)
-    const peak = activeDays.reduce<HeatmapDay | null>(
-      (current, day) => !current || day.count > current.count ? day : current,
-      null,
-    )
-    return {
-      total,
-      activeDays: activeDays.length,
-      average: averageDays.length > 0 ? averageTotal / averageDays.length : 0,
-      peak,
-    }
-  }, [kind, weeks])
   const [hovered, setHovered] = useState<HoveredDay | null>(null)
   const days = useMemo(() => weeks.flat(), [weeks])
   const lastDayIndex = days.reduce((last, day, index) => (day.isFuture ? last : index), 0)
@@ -190,12 +146,6 @@ function ActivityCard({ activity, kind, position, range, onSwapComplete }: Activ
   const [focusedDay, setFocusedDay] = useState<string | null>(null)
   const focusIndex = Math.max(0, focusedDay ? days.findIndex((day) => day.date === focusedDay) : lastDayIndex)
   const isCodex = kind === 'codex'
-  const displayTotal = isCodex && range === 'year'
-    ? activity.codex.lifetimeTotal + (activity.claude?.lifetimeTotal ?? 0)
-    : summary.total
-  const unit = isCodex
-    ? range === 'year' ? 'lifetime tokens' : 'tokens in period'
-    : 'contributions'
   const columnTemplate = range === 'quarter'
     ? `repeat(${weeks.length}, minmax(0, 18px))`
     : `repeat(${weeks.length}, minmax(0, 1fr))`
@@ -227,43 +177,7 @@ function ActivityCard({ activity, kind, position, range, onSwapComplete }: Activ
   }
 
   return (
-    <article
-      className={`activity-card activity-card--${kind} is-${position}`}
-      aria-hidden={position === 'behind' || position === 'swapping-out'}
-      inert={position === 'behind' || position === 'swapping-out'}
-      onAnimationEnd={position === 'swapping-in' ? onSwapComplete : undefined}
-    >
-      <header className="activity-card-header">
-        <div className="activity-card-identity">
-          <span className="activity-card-mark">{isCodex ? <CodexMark /> : <GitHubMark />}</span>
-          <div>
-            <p>{isCodex ? 'Agent tokens' : 'GitHub activity'}</p>
-            <span>{isCodex ? (activity.claude ? 'Codex + Claude Code · ' : 'Codex · ') : ''}{range === 'quarter' ? 'Last 3 months' : 'Last 12 months'}</span>
-          </div>
-        </div>
-        <span className="activity-live"><i /> Updated daily</span>
-      </header>
-
-      <div className="activity-metrics">
-        <div className="activity-stat activity-total">
-          <span>{unit}</span>
-          <strong>{formatNumber(displayTotal)}</strong>
-          <small>{range === 'quarter' ? 'last 3 months' : isCodex ? 'all time' : 'last 12 months'}</small>
-        </div>
-        <div className="activity-stat activity-average">
-          <span>Daily avg</span>
-          <strong>{formatNumber(summary.average)}</strong>
-          {!isCodex && <small>per active day</small>}
-        </div>
-        {summary.peak && (
-          <div className="activity-stat activity-peak">
-            <span>Peak</span>
-            <strong>{formatNumber(summary.peak.count)}</strong>
-            <small>{formatDate(summary.peak.date)}</small>
-          </div>
-        )}
-      </div>
-
+    <article className={`activity-card activity-card--${kind} is-active`}>
       <div className={`activity-calendar is-${range}`} role="group" aria-label={`${isCodex ? 'Agent token' : 'GitHub'} daily activity for the last ${range === 'quarter' ? '3 months' : 'year'}`}>
         <div className="activity-months" aria-hidden="true" style={{ gridTemplateColumns: columnTemplate }}>
           {months.map((month) => (
@@ -308,10 +222,6 @@ function ActivityCard({ activity, kind, position, range, onSwapComplete }: Activ
         )}
       </div>
 
-      <footer className="activity-card-footer">
-        <span><strong>{summary.activeDays}</strong> active days</span>
-        <span>{isCodex ? (activity.claude ? 'Updated from Codex and Claude Code' : 'Updated from Codex') : 'Updated from GitHub'}</span>
-      </footer>
     </article>
   )
 }
@@ -320,7 +230,8 @@ function LandscapeDeck({ activity, stale }: { activity: ActivitySnapshot; stale:
   const [kind, setKind] = useState<ActivityKind>('codex')
   const [range, setRange] = useState<ActivityRange>('year')
   const [grid, setGrid] = useState(false)
-  const days = useMemo(() => buildCalendar(activity, kind, range).flat().filter(day => !day.isFuture), [activity, kind, range])
+  const weeks = useMemo(() => buildCalendar(activity, kind, range), [activity, kind, range])
+  const days = useMemo(() => weeks.flat().filter(day => !day.isFuture), [weeks])
   const active = days.filter(day => day.count > 0)
   const total = active.reduce((sum, day) => sum + day.count, 0)
   const tokens = kind === 'codex'
@@ -328,7 +239,7 @@ function LandscapeDeck({ activity, stale }: { activity: ActivitySnapshot; stale:
   const label = grid ? 'Show landscape' : 'Show heatmap'
   return (
     <>
-      <aside className="ridge-controls" aria-label="Coding activity">
+      <aside className="ridge-controls" data-source={kind} aria-label="Coding activity">
         <div className="ridge-toolbar">
           <div className="ridge-tabs" role="group" aria-label="Activity source">
             <span className={tokens ? '' : 'shift'} aria-hidden="true" />
@@ -352,20 +263,15 @@ function LandscapeDeck({ activity, stale }: { activity: ActivitySnapshot; stale:
         </div>
       </aside>
       {grid ? <div className="ridge-grid">
-        <ActivityCard key={kind + range} activity={activity} kind={kind} range={range} position="active" />
+        <ActivityGrid key={kind + range} weeks={weeks} kind={kind} range={range} />
       </div> : <ActivityLandscape key={kind + range + activity.period.end} days={days} tokens={tokens} />}
     </>
   )
 }
 
-export function ActivityDeck({ landscape = false }: { landscape?: boolean }) {
+export function ActivityDeck() {
   const [activity, setActivity] = useState<ActivitySnapshot | null>(() => readCachedActivity())
   const [refreshFailed, setRefreshFailed] = useState(false)
-  const [active, setActive] = useState<ActivityKind>('codex')
-  const [range, setRange] = useState<ActivityRange>('year')
-  const [swap, setSwap] = useState<{ from: ActivityKind; to: ActivityKind } | null>(null)
-  const selected = swap?.to ?? active
-
   useEffect(() => {
     const controller = new AbortController()
     void getActivity(controller.signal)
@@ -379,73 +285,6 @@ export function ActivityDeck({ landscape = false }: { landscape?: boolean }) {
     return () => controller.abort()
   }, [])
 
-  useEffect(() => {
-    if (!swap) return
-    const fallback = window.setTimeout(() => {
-      setActive(swap.to)
-      setSwap(null)
-    }, 460)
-    return () => window.clearTimeout(fallback)
-  }, [swap])
-
-  const selectCard = (next: ActivityKind) => {
-    if (next === selected || swap) return
-    setSwap({ from: active, to: next })
-  }
-
-  const completeSwap = () => {
-    if (!swap) return
-    setActive(swap.to)
-    setSwap(null)
-  }
-
-  const positionFor = (kind: ActivityKind): CardPosition => {
-    if (swap) return kind === swap.from ? 'swapping-out' : 'swapping-in'
-    return kind === active ? 'active' : 'behind'
-  }
-
-  if (landscape) {
-    return activity ? <LandscapeDeck activity={activity} stale={refreshFailed} /> :
-      <p className="ridge-controls" role="status">{refreshFailed ? 'Activity is temporarily unavailable.' : 'Loading activity…'}</p>
-  }
-
-  if (!activity) {
-    return (
-      <aside className="activity-deck activity-deck--loading" aria-label="Coding activity" aria-live="polite">
-        <div className="activity-loading-card">
-          <span className="activity-card-mark"><CodexMark /></span>
-          <p>{refreshFailed ? 'Activity is temporarily unavailable.' : 'Loading activity…'}</p>
-        </div>
-      </aside>
-    )
-  }
-
-  return (
-    <aside className="activity-deck" aria-label="Coding activity">
-      <div className="activity-toolbar">
-        <div className="activity-range-switch" aria-label="Choose activity period">
-          <button type="button" aria-pressed={range === 'quarter'} onClick={() => setRange('quarter')}>3M</button>
-          <button type="button" aria-pressed={range === 'year'} onClick={() => setRange('year')}>1Y</button>
-        </div>
-        <div className="activity-switch" aria-label="Choose activity source">
-          <span className={`activity-switch-glider is-${selected}`} aria-hidden="true" />
-          <button type="button" aria-pressed={selected === 'codex'} disabled={Boolean(swap)} onClick={() => selectCard('codex')}>
-            Agent tokens
-          </button>
-          <button type="button" aria-pressed={selected === 'github'} disabled={Boolean(swap)} onClick={() => selectCard('github')}>
-            GitHub
-          </button>
-        </div>
-      </div>
-
-      <div className="activity-card-stack">
-        <ActivityCard activity={activity} kind="codex" position={positionFor('codex')} range={range} onSwapComplete={completeSwap} />
-        <ActivityCard activity={activity} kind="github" position={positionFor('github')} range={range} onSwapComplete={completeSwap} />
-      </div>
-
-      <p className="activity-caption">
-        <span aria-hidden="true">↻</span> A living record of work, refreshed every day{refreshFailed ? ' · showing the latest saved update' : ''}.
-      </p>
-    </aside>
-  )
+  return activity ? <LandscapeDeck activity={activity} stale={refreshFailed} /> :
+    <p className="ridge-controls" role="status">{refreshFailed ? 'Activity is temporarily unavailable.' : 'Loading activity…'}</p>
 }

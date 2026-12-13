@@ -112,3 +112,18 @@ describe('project touch dragging', () => {
     expect(selectedTitle().textContent).toBe('Second')
   })
 })
+
+describe('project navigation buttons', () => {
+  it('moves in both directions and wraps without opening a project', () => {
+    const click = (label: string) => {
+      act(() => container.querySelector<HTMLButtonElement>(`[aria-label="${label} project"]`)!.click())
+    }
+    click('Next')
+    expect(selectedTitle().textContent).toBe('Third')
+    click('Next')
+    expect(selectedTitle().textContent).toBe('First')
+    click('Previous')
+    expect(selectedTitle().textContent).toBe('Third')
+    expect(onOpen).not.toHaveBeenCalled()
+  })
+})

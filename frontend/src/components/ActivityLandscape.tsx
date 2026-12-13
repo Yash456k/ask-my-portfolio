@@ -12,10 +12,10 @@ const Ridges = memo(function Ridges({ lines }: { lines: string[] }) {
     <svg className="ridges" viewBox="0 0 1000 310" preserveAspectRatio="none" aria-hidden="true">
       <defs>
         <linearGradient id={id} x1="0%" x2="0%" y1="0%" y2="100%">
-          <stop stopColor="#ffdcad" />
-          <stop offset=".26" stopColor="#ff9067" />
-          <stop offset=".72" stopColor="#ff6036" />
-          <stop offset="1" stopColor="#cb4221" />
+          <stop stopColor="var(--ridge-tip)" />
+          <stop offset=".26" stopColor="var(--ridge-high)" />
+          <stop offset=".72" stopColor="var(--ridge-mid)" />
+          <stop offset="1" stopColor="var(--ridge-low)" />
         </linearGradient>
       </defs>
       {Array.from({ length: 170 }, (_, i) => (
@@ -24,7 +24,7 @@ const Ridges = memo(function Ridges({ lines }: { lines: string[] }) {
           cx={(i * 371.71) % 1000}
           cy={(i * i * 7.77) % 214}
           r={i % 7 === 0 ? 1 : 0.65}
-          fill="#ffb182"
+          fill="var(--ridge-star)"
           opacity={0.2 + (i % 6) / 10}
         />
       ))}
@@ -32,7 +32,7 @@ const Ridges = memo(function Ridges({ lines }: { lines: string[] }) {
         <g key={i}>
           <path
             d={d}
-            fill={`rgb(${34 - i * 0.6} 9 4)`}
+            fill="var(--ridge-fill)"
             stroke={`url(#${id})`}
             strokeWidth={i ? 1.15 : 1.8}
             strokeOpacity={1 - i * 0.015}
@@ -43,7 +43,7 @@ const Ridges = memo(function Ridges({ lines }: { lines: string[] }) {
               style={{ animationDelay: -i * 0.71 + 's' }}
               d={d}
               fill="none"
-              stroke="#ffe0bd"
+              stroke="var(--ridge-tip)"
               strokeDasharray="35 2400"
             />
           )}
@@ -71,7 +71,7 @@ export function ActivityLandscape({ days, tokens }: { days: Day[]; tokens: boole
     [days, pins],
   )
   return (
-    <div className="terrain">
+    <div className="terrain" data-source={tokens ? 'codex' : 'github'}>
       <Ridges lines={lines} />
       <div
         className="ridge-marker"

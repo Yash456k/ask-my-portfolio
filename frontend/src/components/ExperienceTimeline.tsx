@@ -146,7 +146,11 @@ export function ExperienceTimeline({ project, projectOpen }: Props) {
           <span><strong>Drag this card</strong><small>Left or right to explore</small></span>
         </div>}
       </div>
-      <div className="career-navigation"><span>{String(active + 1).padStart(2, '0')} <i>/ 03</i></span><span className="career-drag-hint" id="career-gesture"><span className="gesture-cue" aria-hidden="true" />Drag to explore</span></div>
+      <div className="career-navigation">
+        <div className="deck-buttons">
+          <button type="button" aria-label="Previous experience" onClick={() => select(active - 1)}>←</button>
+          <button type="button" aria-label="Next experience" onClick={() => select(active + 1)}>→</button>
+        </div><span>{String(active + 1).padStart(2, '0')} <i>/ 03</i></span><span className="career-drag-hint" id="career-gesture"><span className="gesture-cue" aria-hidden="true" />Drag to explore</span></div>
     </div>
   )
 }

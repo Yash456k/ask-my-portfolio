@@ -19,6 +19,7 @@ import { AllProjectsSection } from './components/AllProjectsSection'
 import { LandingSection } from './components/LandingSection'
 import { SectionNavigator } from './components/SectionNavigator'
 import { emotionColor } from './emotions'
+import { ChatWelcome } from './components/ChatWelcome'
 import { WorkSection } from './components/WorkSection'
 import type {
   AssistantMessage,
@@ -61,30 +62,6 @@ const STORAGE_KEYS = {
   topK: 'rag-playground:v2:top-k',
   history: 'rag-playground:history-aware',
 }
-
-const PREVIEW_CHUNKS: RetrievedChunk[] = [
-  {
-    id: 'preview-resume',
-    title: 'Resume',
-    source: 'about-and-experience.md',
-    content: 'Full-stack engineering, applied AI, education, and measurable internship experience.',
-    score: 0.92,
-  },
-  {
-    id: 'preview-projects',
-    title: 'Projects',
-    source: 'projects.md',
-    content: 'Production projects spanning RAG, concurrent booking systems, and real-time chat.',
-    score: 0.89,
-  },
-  {
-    id: 'preview-case-study',
-    title: 'RAG Engineering',
-    source: 'rag-playground-case-study.md',
-    content: 'Retrieval training, pgvector architecture, deployment tradeoffs, and verification.',
-    score: 0.86,
-  },
-]
 
 function newId(prefix: string): string {
   return `${prefix}-${crypto.randomUUID()}`
@@ -184,6 +161,7 @@ function ThemeSelect({ label, options, value, disabled, onChange }: ThemeSelectP
       <button
         className="select-trigger"
         type="button"
+        aria-label={`${label}: ${selected?.label ?? value}`}
         aria-haspopup="listbox"
         aria-expanded={open}
         disabled={disabled}
@@ -273,6 +251,7 @@ function ModelControls({
       {compact && (
         <details className="route-advanced" open={advancedOpen} ref={advancedRef}>
           <summary
+            aria-label="Settings"
             aria-expanded={advancedOpen}
             onClick={(event) => {
               event.preventDefault()
@@ -357,7 +336,6 @@ function RetrievedRail({
   pendingEmbedding,
   retrievalMs,
   emotions,
-  collapsed = false,
   onToggle,
 }: {
   chunks: RetrievedChunk[]
@@ -365,7 +343,6 @@ function RetrievedRail({
   pendingEmbedding?: string
   retrievalMs?: number
   emotions?: ConversationSignals['emotions']
-  collapsed?: boolean
   onToggle?: () => void
 }) {
   const visibleChunks = chunks
@@ -378,14 +355,14 @@ function RetrievedRail({
         : 'Embedding confirmed'
     : pendingEmbedding
       ? 'Request received'
-      : 'Ready for a query'
+      : 'Sources found'
   const confirmationValue = embedding
     ? embedding.kind === 'jev'
       ? `${embedding.label} · read ${embedding.chunksRead ?? 0} chunks`
       : `${embedding.label} · ${embedding.vectorDimensions}D`
     : pendingEmbedding
       ? `${pendingEmbedding} · embedding queued`
-      : 'Vector receipt appears here'
+      : 'Referenced passages'
 
   const toggleOnPointerDown = (event: ReactPointerEvent<HTMLButtonElement>) => {
     if (event.button !== 0) return
@@ -397,33 +374,6 @@ function RetrievedRail({
   const toggleFromKeyboard = (event: ReactMouseEvent<HTMLButtonElement>) => {
     event.stopPropagation()
     if (event.detail === 0) onToggle?.()
-  }
-
-  if (collapsed) {
-    return (
-      <aside className="source-rail is-collapsed" aria-label="Retrieved evidence">
-        <button
-          className="evidence-rail-toggle"
-          type="button"
-          onPointerDown={toggleOnPointerDown}
-          onClick={toggleFromKeyboard}
-          aria-expanded="false"
-          aria-label={`Show ${visibleChunks.length} retrieved chunks`}
-        >
-          <svg viewBox="0 0 24 24" aria-hidden="true">
-            <path d="M3.5 5.5c3-.8 5.8-.2 8.5 1.7v12c-2.7-1.9-5.5-2.5-8.5-1.7zM20.5 5.5c-3-.8-5.8-.2-8.5 1.7v12c2.7-1.9 5.5-2.5 8.5-1.7z" />
-          </svg>
-          <span className="rail-toggle-copy">
-            <strong>Open to see retrieved chunks</strong>
-            <small>
-              {visibleChunks.length} {visibleChunks.length === 1 ? 'chunk' : 'chunks'}
-              {retrievalLabel ? ` · ${retrievalLabel}` : ''}
-            </small>
-          </span>
-          <svg className="rail-chevron" viewBox="0 0 12 12" aria-hidden="true"><path d="m4 2.5 3.5 3.5L4 9.5" /></svg>
-        </button>
-      </aside>
-    )
   }
 
   return (
@@ -445,7 +395,7 @@ function RetrievedRail({
         <svg viewBox="0 0 24 24" aria-hidden="true">
           <path d="M3.5 5.5c3-.8 5.8-.2 8.5 1.7v12c-2.7-1.9-5.5-2.5-8.5-1.7zM20.5 5.5c-3-.8-5.8-.2-8.5 1.7v12c2.7-1.9 5.5-2.5 8.5-1.7z" />
         </svg>
-        <h2>Retrieved chunks</h2>
+        <h2>Sources</h2>
         {retrievalLabel && <span className="retrieval-time">{retrievalLabel}</span>}
         {onToggle && (
           <button
@@ -453,7 +403,7 @@ function RetrievedRail({
             type="button"
             onPointerDown={toggleOnPointerDown}
             onClick={toggleFromKeyboard}
-            aria-label="Collapse retrieved chunks"
+            aria-label="Close sources"
           >
             <svg viewBox="0 0 12 12" aria-hidden="true"><path d="m8 2.5-3.5 3.5L8 9.5" /></svg>
           </button>
@@ -570,7 +520,7 @@ function AssistantAnswer({ message, onShowSources }: { message: AssistantMessage
             <svg viewBox="0 0 24 24" aria-hidden="true">
               <path d="M3.5 5.5c3-.8 5.8-.2 8.5 1.7v12c-2.7-1.9-5.5-2.5-8.5-1.7zM20.5 5.5c-3-.8-5.8-.2-8.5 1.7v12c2.7-1.9 5.5-2.5 8.5-1.7z" />
             </svg>
-            {message.chunks.length} sources · {message.chunks[0]?.score.toFixed(2)}
+            {message.chunks.length} {message.chunks.length === 1 ? 'source' : 'sources'}
           </button>
         )}
         {message.signals && <AnswerSignals signals={message.signals} />}
@@ -579,32 +529,7 @@ function AssistantAnswer({ message, onShowSources }: { message: AssistantMessage
   )
 }
 
-function ChatTranscript({ messages, onShowSources }: { messages: ChatMessage[]; onShowSources?: () => void }) {
-  if (messages.length === 0) {
-    return (
-      <div className="transcript demo-transcript">
-        <article className="message user-message" aria-label="Example question">
-          <p>What kind of work do you do?</p>
-        </article>
-        <article className="message assistant-message" aria-label="Example answer">
-          <div className="assistant-orb" aria-hidden="true">✧</div>
-          <div className="assistant-content">
-            <div className="answer-copy">
-              <p>
-                I&apos;m a full-stack developer focused on clean product engineering, real-time systems,
-                search, analytics, and applied AI.
-              </p>
-            </div>
-            <div className="message-meta">
-              <span>Portfolio corpus</span>
-              <span>Ready</span>
-            </div>
-          </div>
-        </article>
-      </div>
-    )
-  }
-
+function ChatTranscript({ messages, onShowSources }: { messages: ChatMessage[]; onShowSources: (id: string) => void }) {
   return (
     <div className="transcript">
       {messages.map((message) =>
@@ -613,7 +538,7 @@ function ChatTranscript({ messages, onShowSources }: { messages: ChatMessage[]; 
             <p>{message.content}</p>
           </article>
         ) : (
-          <AssistantAnswer key={message.id} message={message} onShowSources={onShowSources} />
+          <AssistantAnswer key={message.id} message={message} onShowSources={() => onShowSources(message.id)} />
         ),
       )}
     </div>
@@ -648,21 +573,6 @@ function Composer({ value, disabled, expanded, onChange, onSubmit, onEngage, inp
   return (
     <form className="composer" onSubmit={submit} aria-label="Ask Yash's portfolio">
       <label className="visually-hidden" htmlFor="question-input">Ask about Yash</label>
-      {!expanded && (
-        <button
-          className="chat-mode-invite"
-          type="button"
-          aria-label="Enter chat mode"
-          onClick={() => {
-            onEngage()
-            inputRef.current?.focus()
-          }}
-        >
-          <svg viewBox="0 0 24 24" aria-hidden="true">
-            <path d="M12 3v14M6.5 11.5 12 17l5.5-5.5" />
-          </svg>
-        </button>
-      )}
       <div className="composer-input">
         <textarea
           id="question-input"
@@ -672,7 +582,7 @@ function Composer({ value, disabled, expanded, onChange, onSubmit, onEngage, inp
           onKeyDown={handleKeyDown}
           onPointerDown={onEngage}
           onFocus={onEngage}
-          placeholder={expanded ? 'Ask about my work…' : 'Ask a question to begin…'}
+          placeholder="Ask about my work…"
           rows={1}
           maxLength={QUESTION_LIMIT}
           disabled={disabled}
@@ -713,7 +623,8 @@ function App() {
   const [messages, setMessages] = useState<ChatMessage[]>([])
   const [isStreaming, setIsStreaming] = useState(false)
   const [workspaceOpen, setWorkspaceOpen] = useState(false)
-  const [evidenceOpen, setEvidenceOpen] = useState(false)
+  const [sourceAnswerId, setSourceAnswerId] = useState<string | null>(null)
+  const evidenceOpen = sourceAnswerId !== null
   const chatScrollRef = useRef<HTMLDivElement>(null)
   const inputRef = useRef<HTMLTextAreaElement>(null)
   const activeRequest = useRef<AbortController | null>(null)
@@ -749,11 +660,12 @@ function App() {
   }, [])
 
   useEffect(() => {
-    document.title = route === 'projects'
-      ? 'Projects · Yash Khambhatta'
-      : route === 'about'
-        ? 'About · Yash Khambhatta'
-        : 'Yash Khambhatta · Portfolio'
+    document.title =
+      route === 'projects'
+        ? 'Projects · Yash Khambhatta'
+        : route === 'about'
+          ? 'About · Yash Khambhatta'
+          : 'Yash Khambhatta · Portfolio'
 
     if (route !== 'home' || !window.location.hash) return
     const timer = window.setTimeout(() => {
@@ -809,10 +721,7 @@ function App() {
     () => config?.embedders.find((item) => item.id === embedderId),
     [config, embedderId],
   )
-  const selectedModel = useMemo(
-    () => config?.llms.find((item) => item.id === modelId),
-    [config, modelId],
-  )
+  const selectedModel = useMemo(() => config?.llms.find((item) => item.id === modelId), [config, modelId])
   const latestAssistant = useMemo(
     () =>
       messages.reduce<AssistantMessage | undefined>(
@@ -822,14 +731,16 @@ function App() {
     [messages],
   )
   const hasConversation = messages.length > 0
-  const railChunks = latestAssistant && latestAssistant.chunks.length > 0
-    ? latestAssistant.chunks
-    : hasConversation ? [] : PREVIEW_CHUNKS
+  const sourceAnswer =
+    messages.find(
+      (message): message is AssistantMessage => message.role === 'assistant' && message.id === sourceAnswerId,
+    ) ?? latestAssistant
+  const railChunks = sourceAnswer?.chunks ?? []
 
   const openWorkspace = useCallback(() => {
     if (workspaceOpen) return
     setWorkspaceOpen(true)
-    setEvidenceOpen(false)
+    setSourceAnswerId(null)
   }, [workspaceOpen])
 
   useEffect(() => {
@@ -861,14 +772,12 @@ function App() {
       inputRef.current?.blur()
       if (chatScrollRef.current) chatScrollRef.current.scrollTop = 0
       setWorkspaceOpen(false)
-      setEvidenceOpen(false)
+      setSourceAnswerId(null)
     }
 
     document.addEventListener('pointerdown', collapseEmptyWorkspace)
     return () => document.removeEventListener('pointerdown', collapseEmptyWorkspace)
   }, [isStreaming, messages.length, question, workspaceOpen])
-
-
 
   const clearChat = useCallback(() => {
     activeRequest.current?.abort()
@@ -879,12 +788,10 @@ function App() {
     setQuestion('')
     setIsStreaming(false)
     setWorkspaceOpen(false)
-    setEvidenceOpen(false)
+    setSourceAnswerId(null)
   }, [])
 
-  const toggleEvidence = useCallback(() => {
-    setEvidenceOpen((open) => !open)
-  }, [])
+  const toggleEvidence = () => setSourceAnswerId(evidenceOpen ? null : (latestAssistant?.id ?? null))
 
   const chooseEmbedder = useCallback((id: string) => {
     setEmbedderId(id)
@@ -908,13 +815,7 @@ function App() {
 
   const submitQuestion = useCallback(async () => {
     const cleanQuestion = question.trim().replace(/\s+/g, ' ')
-    if (
-      !config ||
-      !selectedEmbedder ||
-      !selectedModel ||
-      cleanQuestion.length < 2 ||
-      isStreaming
-    ) {
+    if (!config || !selectedEmbedder || !selectedModel || cleanQuestion.length < 2 || isStreaming) {
       return
     }
 
@@ -947,7 +848,7 @@ function App() {
     const controller = new AbortController()
     activeRequest.current = controller
     setWorkspaceOpen(true)
-    setEvidenceOpen(false)
+    setSourceAnswerId(null)
     setQuestion('')
     setIsStreaming(true)
     setMessages((current) => [...current, userMessage, assistantMessage])
@@ -955,7 +856,9 @@ function App() {
 
     const handleEvent = (event: StreamEvent) => {
       if (event.type === 'done' || event.type === 'error') terminalEventSeen = true
-      if (event.type === 'sources') setEvidenceOpen(true)
+      if (event.type === 'sources' && event.chunks.length && window.matchMedia('(min-width: 1000px)').matches) {
+        setSourceAnswerId(answerId)
+      }
       setMessages((current) =>
         updateAssistant(current, answerId, (answer) => {
           switch (event.type) {
@@ -1008,9 +911,7 @@ function App() {
                 requestId: event.requestId,
                 servedModelId: event.servedModel,
                 servedModelLabel:
-                  optionLabel(config.llms, event.servedModel) ??
-                  event.servedModel ??
-                  answer.servedModelLabel,
+                  optionLabel(config.llms, event.servedModel) ?? event.servedModel ?? answer.servedModelLabel,
                 fallbackUsed: event.fallbackUsed,
                 attempts: event.attempts,
                 latencies: event.latencies,
@@ -1052,9 +953,7 @@ function App() {
     } catch (error) {
       if (error instanceof DOMException && error.name === 'AbortError') return
       const message =
-        error instanceof ApiError || error instanceof Error
-          ? error.message
-          : 'The request could not be completed.'
+        error instanceof ApiError || error instanceof Error ? error.message : 'The request could not be completed.'
       setMessages((current) =>
         updateAssistant(current, answerId, (answer) => ({ ...answer, status: 'error', error: message })),
       )
@@ -1079,11 +978,19 @@ function App() {
   ])
 
   if (route === 'projects') {
-    return <div className="route-page-shell"><AllProjectsSection onNavigate={navigate} /></div>
+    return (
+      <div className="route-page-shell">
+        <AllProjectsSection onNavigate={navigate} />
+      </div>
+    )
   }
 
   if (route === 'about') {
-    return <div className="route-page-shell"><AboutSection onNavigate={navigate} /></div>
+    return (
+      <div className="route-page-shell">
+        <AboutSection onNavigate={navigate} />
+      </div>
+    )
   }
 
   return (
@@ -1094,73 +1001,95 @@ function App() {
       <section className="portfolio-section rag-section" id="playground" aria-label="Interactive RAG playground">
         {config ? (
           <div className={`app-shell ${workspaceOpen ? 'is-active' : ''}`}>
-          <div className="background-art" aria-hidden="true">
-            <span className="shape shape-one" />
-            <span className="shape shape-two" />
-            <span className="shape shape-three" />
-          </div>
-          <main className={`portfolio-card ${workspaceOpen ? 'is-active' : ''} ${evidenceOpen ? 'evidence-open' : ''}`}>
-        <section
-          className={`chat-column ${workspaceOpen ? 'is-active' : ''}`}
-          aria-labelledby="page-title-chat"
-        >
-          <div className="header-stage">
-            <header className={`chat-header ${workspaceOpen ? 'is-active' : ''}`}>
-              <div className="chat-heading">
-                <span className="sparkle-mark" aria-hidden="true">✦</span>
-                <h1 id="page-title-chat">Chat with <em>my portfolio</em></h1>
-              </div>
-              <p className="chat-subtitle">I use AI + RAG to answer from my résumé, projects, and experience.</p>
-              <ModelControls
-                compact={workspaceOpen}
-                config={config}
-                embedderId={embedderId}
-                modelId={modelId}
-                topK={topK}
-                historyAware={historyAware}
-                disabled={isStreaming}
-                onEmbedderChange={chooseEmbedder}
-                onModelChange={chooseModel}
-                onTopKChange={chooseTopK}
-                onHistoryAwareChange={chooseHistoryAware}
-              />
-              <button
-                className={`clear-chat ${workspaceOpen ? 'is-active' : ''}`}
-                type="button"
-                aria-label="Clear chat"
-                onClick={clearChat}
-                disabled={messages.length === 0 && !question}
+            <main
+              className={`portfolio-card ${workspaceOpen ? 'is-active' : ''} ${evidenceOpen ? 'evidence-open' : ''}`}
+            >
+              <section
+                className={`chat-column ${workspaceOpen ? 'is-active' : ''}`}
+                aria-labelledby="page-title-chat"
               >
-                <svg viewBox="0 0 16 16" aria-hidden="true">
-                  <path d="M3 8a5 5 0 1 0 1.45-3.53M3 3.5v3h3" />
-                </svg>
-                <span>Clear chat</span>
-              </button>
-            </header>
-          </div>
-          <div className="chat-scroll" ref={chatScrollRef}>
-            <ChatTranscript messages={messages} onShowSources={() => transitionInterface(() => setEvidenceOpen(true))} />
-          </div>
-          <Composer
-            value={question}
-            disabled={isStreaming}
-            expanded={workspaceOpen}
-            onChange={setQuestion}
-            onSubmit={() => void submitQuestion()}
-            onEngage={openWorkspace}
-            inputRef={inputRef}
-          />
-        </section>
-            <RetrievedRail
-              chunks={railChunks}
-              embedding={latestAssistant?.embedding}
-              pendingEmbedding={latestAssistant && !latestAssistant.embedding ? latestAssistant.embedderLabel : undefined}
-              retrievalMs={latestAssistant?.latencies.retrievalMs}
-              emotions={latestAssistant?.signals?.emotions}
-              collapsed={!evidenceOpen}
-              onToggle={toggleEvidence}
-            />
-          </main>
+                <div className="header-stage">
+                  <header className="portfolio-chat-bar">
+                    <h2 id="page-title-chat">
+                      <span aria-hidden="true">✳</span> Portfolio AI
+                    </h2>
+                    <ModelControls
+                      compact
+                      config={config}
+                      embedderId={embedderId}
+                      modelId={modelId}
+                      topK={topK}
+                      historyAware={historyAware}
+                      disabled={isStreaming}
+                      onEmbedderChange={chooseEmbedder}
+                      onModelChange={chooseModel}
+                      onTopKChange={chooseTopK}
+                      onHistoryAwareChange={chooseHistoryAware}
+                    />
+                    <div className="chat-tools">
+                      {railChunks.length > 0 && (
+                        <button
+                          type="button"
+                          className="show-sources"
+                          onClick={toggleEvidence}
+                          aria-expanded={evidenceOpen}
+                        >
+                          Sources <span>{railChunks.length}</span>
+                        </button>
+                      )}
+                      <button
+                        className="clear-chat is-active"
+                        type="button"
+                        aria-label="Clear chat"
+                        onClick={clearChat}
+                        disabled={messages.length === 0 && !question}
+                      >
+                        <svg viewBox="0 0 16 16" aria-hidden="true">
+                          <path d="M3 8a5 5 0 1 0 1.45-3.53M3 3.5v3h3" />
+                        </svg>
+                        <span>Clear chat</span>
+                      </button>
+                    </div>
+                  </header>
+                </div>
+                <div className="chat-scroll" ref={chatScrollRef}>
+                  {hasConversation ? (
+                    <ChatTranscript
+                      messages={messages}
+                      onShowSources={(id) => transitionInterface(() => setSourceAnswerId(id))}
+                    />
+                  ) : (
+                    <ChatWelcome
+                      onChoose={(prompt) => {
+                        setQuestion(prompt)
+                        inputRef.current?.focus()
+                      }}
+                    />
+                  )}
+                </div>
+                <Composer
+                  value={question}
+                  disabled={isStreaming}
+                  expanded={workspaceOpen}
+                  onChange={setQuestion}
+                  onSubmit={() => void submitQuestion()}
+                  onEngage={openWorkspace}
+                  inputRef={inputRef}
+                />
+              </section>
+              {evidenceOpen && (
+                <RetrievedRail
+                  chunks={railChunks}
+                  embedding={sourceAnswer?.embedding}
+                  pendingEmbedding={
+                    isStreaming && sourceAnswer && !sourceAnswer.embedding ? sourceAnswer.embedderLabel : undefined
+                  }
+                  retrievalMs={sourceAnswer?.latencies.retrievalMs}
+                  emotions={sourceAnswer?.signals?.emotions}
+                  onToggle={toggleEvidence}
+                />
+              )}
+            </main>
           </div>
         ) : (
           <LoadingScreen
