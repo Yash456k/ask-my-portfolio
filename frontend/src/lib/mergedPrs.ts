@@ -3,8 +3,11 @@ import snapshot from '../data/merged-prs.json'
 export type MergedPr = { repo: string; number: number; title: string; url: string; mergedAt: string }
 export type RepoGroup = { repo: string; prs: MergedPr[] }
 
-// Pull requests merged into other people's public repositories. Own accounts are left out.
-const QUERY = 'is:pr is:public is:merged author:Yash456k -user:Yash456k -user:yashopenclaw'
+// Pull requests merged into other people's public repositories. Own accounts and two small docs fixes are left out.
+const QUERY = [
+  'is:pr is:public is:merged author:Yash456k -user:Yash456k -user:yashopenclaw',
+  '-repo:recodehive/recode-website -repo:subhashchy/The-Accidental-CTO',
+].join(' ')
 export const GITHUB_LIST = `https://github.com/search?type=pullrequests&q=${encodeURIComponent(QUERY)}`
 
 export const savedPrs: readonly MergedPr[] = snapshot

@@ -40,19 +40,5 @@
     "title": "fix(web): cancel unfinished image downloads when previews close",
     "url": "https://github.com/pingdotgg/t3code/pull/54118",
     "mergedAt": "2026-12-12T08:13:56Z"
-  },
-  {
-    "repo": "recodehive/recode-website",
-    "number": 672,
-    "title": "feat: Add documentation for Exception Handling",
-    "url": "https://github.com/recodehive/recode-website/pull/672",
-    "mergedAt": "2025-10-02T10:46:35Z"
-  },
-  {
-    "repo": "subhashchy/The-Accidental-CTO",
-    "number": 11,
-    "title": "Fix typo 'Summit' to 'Suumit'",
-    "url": "https://github.com/subhashchy/The-Accidental-CTO/pull/11",
-    "mergedAt": "2025-09-29T11:10:40Z"
   }
 ]
