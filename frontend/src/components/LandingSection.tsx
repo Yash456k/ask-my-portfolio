@@ -34,6 +34,15 @@ export function LandingSection({ onNavigate }: LandingSectionProps) {
             Projects
           </a>
           <a
+            href="/open-source"
+            onClick={(event) => {
+              event.preventDefault()
+              onNavigate('/open-source')
+            }}
+          >
+            Open source
+          </a>
+          <a
             href="/about"
             onClick={(event) => {
               event.preventDefault()

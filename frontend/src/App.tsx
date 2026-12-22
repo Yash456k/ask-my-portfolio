@@ -17,6 +17,7 @@ import { AnswerText } from './components/AnswerText'
 import { ApiError, getConfig, streamChat } from './api'
 import { AboutSection } from './components/AboutSection'
 import { AllProjectsSection } from './components/AllProjectsSection'
+import { OpenSourceSection } from './components/OpenSourceSection'
 import { LandingSection } from './components/LandingSection'
 import { SectionNavigator } from './components/SectionNavigator'
 import { emotionColor } from './emotions'
@@ -40,11 +41,12 @@ import type {
 
 const QUESTION_LIMIT = 500
 
-type PortfolioRoute = 'home' | 'projects' | 'about'
+type PortfolioRoute = 'home' | 'projects' | 'about' | 'open-source'
 
 function routeFromPath(pathname: string): PortfolioRoute {
   if (pathname === '/projects' || pathname.startsWith('/projects/')) return 'projects'
   if (pathname === '/about' || pathname.startsWith('/about/')) return 'about'
+  if (/^\/open-source\/?$/.test(pathname)) return 'open-source'
   return 'home'
 }
 
@@ -740,7 +742,9 @@ function App() {
         ? 'Projects · Yash Khambhatta'
         : route === 'about'
           ? 'About · Yash Khambhatta'
-          : 'Yash Khambhatta · Portfolio'
+          : route === 'open-source'
+            ? 'Open source · Yash Khambhatta'
+            : 'Yash Khambhatta · Portfolio'
   }, [route])
 
   // Position a newly mounted route before paint. Same-page links use native anchors.
@@ -1102,6 +1106,14 @@ function App() {
     return (
       <div className="route-page-shell">
         <AllProjectsSection onNavigate={navigate} />
+      </div>
+    )
+  }
+
+  if (route === 'open-source') {
+    return (
+      <div className="route-page-shell">
+        <OpenSourceSection onNavigate={navigate} />
       </div>
     )
   }
